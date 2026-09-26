@@ -49,7 +49,7 @@ npm unlink -g dxai-cli
 
 ## System requirements
 
-- **Node.js 18+** — verified in CI on Node 18, 20, 22.
+- **Node.js 20+** — tested in CI on Node 20, 22, 24.
 - **npm** / **npx** — ships with Node.
 - **Git** — recommended; needed for the skills-install fallback path.
 
@@ -60,6 +60,6 @@ dxai is verified on **macOS, Linux, and Windows** in the GitHub Actions matrix.
 dxai writes to two scopes:
 
 - **System** — your home dir: `~/.cursor/mcp.json`, `~/.codex/config.toml`, etc. See [Config files](/reference/config-files/) for the full per-tool list.
-- **Project** — your current working directory: `CLAUDE.md`, `AGENTS.md`, `.cursor/rules/*.mdc`, etc.
+- **Project** — your current working directory (never your home directory itself): `AGENTS.md`, `CLAUDE.md`, `.cursor/skills/*`, project MCP files, etc.
 
-Existing files are merged where possible (idempotent) and **always backed up** with a timestamped sibling (`<file>.bak.<timestamp>`) before any modification.
+Existing MCP config files are merged (idempotent) and snapshotted with a timestamped sibling (`<file>.bak.<timestamp>`) before dxai edits them — on add, remove and cleanup. Instruction files (`AGENTS.md`, `CLAUDE.md`, …) are only ever created, never overwritten. Claude Code's config is changed through its own `claude mcp` CLI.

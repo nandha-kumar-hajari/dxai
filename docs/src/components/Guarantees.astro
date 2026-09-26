@@ -6,13 +6,13 @@ const guarantees = [
     mark: '✓',
     kind: 'ok',
     term: 'idempotent',
-    body: 'merges into existing configs; refuses to touch a file it can’t parse',
+    body: 'merges into existing configs; refuses to touch a JSON file it can’t parse',
   },
   {
     mark: '↩',
     kind: 'ok',
     term: 'reversible',
-    body: 'every write backed up as <file>.bak.<ts>; capped and auto-pruned',
+    body: 'every MCP config edit snapshotted as <file>.bak.<ts> first; cleanup removes only what dxai recorded',
   },
   {
     mark: '!',

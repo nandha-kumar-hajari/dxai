@@ -6,9 +6,10 @@ const KEY_DOCS = {
   agents: { type: '`string[]`', desc: 'Agent IDs to configure — see [Supported Agents](/reference/agents/) for the list; former ids (e.g. windsurf) are accepted.' },
   mcp: { type: '`string[]`', desc: 'MCP server IDs to install. See [Registry / MCP servers](/registry/mcp-servers/).' },
   skills: { type: '`string[]`', desc: 'Skill IDs to install. See [Registry / Skills](/registry/skills/).' },
-  features: { type: '`string[]`', desc: 'Project features to generate (cursor-rules, agents-md, editorconfig, etc.).' },
+  tools: { type: '`string[]`', desc: 'Automation tools to install globally with npm (`agent-browser`, `agent-device`). Opt-in: none are installed unless listed here or passed with `--tools`.' },
+  features: { type: '`string[]`', desc: 'Project features to generate (agents-md, agent-instructions, cursor-commands, editorconfig, etc.). `cursor-rules` is retired and accepted as a no-op.' },
   stack: { type: '`string[]`', desc: 'Tech stack IDs. See [Registry / Stacks](/registry/stacks/).' },
-  mcpInputs: { type: '`object`', desc: 'Per-server input values, keyed by server ID. Example: `{"filesystem": {"allowedPath": "~"}}`.' },
+  mcpInputs: { type: '`object`', desc: 'Per-server input values, keyed by server ID. Saved with the profile but **not yet applied** by setup: required inputs still come from the prompt, or their defaults with `--yes`.' },
 };
 
 export default function generate() {
@@ -36,11 +37,11 @@ export default function generate() {
   sections.push(JSON.stringify({
     mode: 'both',
     agents: ['cursor', 'claude-code'],
-    mcp: ['github', 'playwright', 'context7'],
+    mcp: ['playwright', 'context7'],
     skills: ['frontend-design'],
-    features: ['cursor-rules', 'agents-md', 'editorconfig'],
+    tools: ['agent-browser'],
+    features: ['agents-md', 'agent-instructions', 'editorconfig'],
     stack: ['react', 'node'],
-    mcpInputs: { filesystem: { allowedPath: '~/Code' } },
   }, null, 2));
   sections.push('```');
   sections.push('');

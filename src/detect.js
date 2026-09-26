@@ -139,6 +139,17 @@ export function checkPrerequisites() {
 //                                run time (Claude Code expands nothing at user scope)
 // `projectMcpDialect` overrides the dialect for the project-level file when it
 // differs from the global one (Claude Code: CLI globally, .mcp.json in projects).
+//
+// `instructionFile` is set only for agents that read their own instruction file
+// instead of (or before) the shared AGENTS.md — every other agent reads
+// AGENTS.md natively and needs nothing more:
+//   { name, importLine, readsAgentsMdSince? }
+//   - name:       the agent's own file (CLAUDE.md, GEMINI.md)
+//   - importLine: how that file imports AGENTS.md, so facts live in one place
+//   - readsAgentsMdSince: first version that reads AGENTS.md on its own in every
+//       session. From then on dxai writes no pointer file — a stray CLAUDE.md
+//       even stops Claude Code reading nested AGENTS.md files. When a vendor
+//       ships native AGENTS.md support, set this field; no code change needed.
 
 const VERIFIED = '2026-09-14';
 
@@ -201,8 +212,11 @@ export const AGENT_DEFINITIONS = [
     projectConfigFormat: 'json',
     projectMcpKey: 'mcpServers',
     projectMcpDialect: { kind: 'json', urlKey: 'url', typed: { http: 'http', stdio: 'stdio' }, envRef: 'dollar' },
+    // Reads AGENTS.md itself since 2.1.277 when no CLAUDE.md is on the path;
+    // 2.1.281 extended that to Bedrock and telemetry-disabled sessions.
+    instructionFile: { name: 'CLAUDE.md', importLine: '@AGENTS.md', readsAgentsMdSince: '2.1.281' },
     install: { brewCask: 'claude-code', winget: 'Anthropic.ClaudeCode' },
-    docs: ['https://code.claude.com/docs/en/mcp', 'https://code.claude.com/docs/en/setup'],
+    docs: ['https://code.claude.com/docs/en/mcp', 'https://code.claude.com/docs/en/setup', 'https://code.claude.com/docs/en/memory'],
     verifiedAt: VERIFIED,
   },
   {
@@ -270,6 +284,8 @@ export const AGENT_DEFINITIONS = [
     configFormat: 'json',
     mcpKey: 'mcpServers',
     mcpDialect: { kind: 'json', urlKey: 'httpUrl', envRef: 'dollar' },
+    // Reads GEMINI.md by default; `@file.md` imports are expanded.
+    instructionFile: { name: 'GEMINI.md', importLine: '@./AGENTS.md' },
     install: {},   // Homebrew formula is deprecated (2026-06-18); npm only
     docs: ['https://geminicli.com/docs/tools/mcp-server/', 'https://developers.googleblog.com/an-important-update-transitioning-gemini-cli-to-antigravity-cli/'],
     verifiedAt: VERIFIED,
@@ -373,6 +389,18 @@ export const AGENT_DEFINITIONS = [
 export const AGENT_ID_ALIASES = {
   windsurf: 'devin-desktop',
 };
+
+// True when dotted version `version` is at least `min` ("2.1.283" >= "2.1.281").
+// An unknown version is not "at least" anything.
+export function versionAtLeast(version, min) {
+  if (!version || !min) return false;
+  const a = String(version).split('.').map((n) => parseInt(n, 10) || 0);
+  const b = String(min).split('.').map((n) => parseInt(n, 10) || 0);
+  for (let i = 0; i < Math.max(a.length, b.length); i++) {
+    if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) > (b[i] || 0);
+  }
+  return true;
+}
 
 export function normalizeAgentIds(ids) {
   return [...new Set((ids || []).map((id) => AGENT_ID_ALIASES[id] || id))];

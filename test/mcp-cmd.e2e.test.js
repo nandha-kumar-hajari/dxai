@@ -13,7 +13,12 @@ const node = process.execPath;
 // Spawn the CLI in an isolated HOME/cwd so it reads empty manifests + the
 // bundled registry, never the developer's real config. Offline commands only.
 let tmp;
-beforeEach(() => { tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'dxai-mcp-')); });
+let proj;
+beforeEach(() => {
+  tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'dxai-mcp-'));
+  proj = path.join(tmp, 'proj'); // project mode refuses to run in the home directory itself
+  fs.ensureDirSync(proj);
+});
 afterEach(() => { if (tmp) fs.removeSync(tmp); });
 
 // The fixture registry (test/fixtures/fake-registry.mjs) runs as its own
@@ -35,11 +40,13 @@ before(async () => {
 });
 after(() => { registry?.kill(); });
 
+// CI is dropped from the inherited env: CI=true switches the CLI to JSON output.
 function runCli(args) {
+  const { CI: _ci, ...env } = process.env;
   return spawnSync(node, [CLI, ...args], {
     encoding: 'utf8',
-    env: { ...process.env, HOME: tmp, USERPROFILE: tmp, DXAI_MCP_REGISTRY_URL: registryUrl },
-    cwd: tmp,
+    env: { ...env, HOME: tmp, USERPROFILE: tmp, DXAI_MCP_REGISTRY_URL: registryUrl },
+    cwd: proj,
   });
 }
 
@@ -169,15 +176,15 @@ test('e2e remove by registry name: removes the slug it was added under', () => {
 test('e2e remove --project: Claude Code edits ./.mcp.json, never the global CLI config', () => {
   const add = runCli(['add', 'memory', '--project', '--agents', 'claude-code', '--yes', '--json']);
   assert.equal(add.status, 0, add.stderr);
-  const projectFile = path.join(tmp, '.mcp.json');
+  const projectFile = path.join(proj, '.mcp.json');
   assert.ok(fs.readJsonSync(projectFile).mcpServers.memory);
 
   const r = runCli(['remove', 'memory', '--project', '--agents', 'claude-code', '--json']);
   assert.equal(r.status, 0, r.stderr);
   const out = JSON.parse(r.stdout);
-  assert.equal(fs.realpathSync(path.dirname(out.removed[0].path)), fs.realpathSync(tmp));
+  assert.equal(fs.realpathSync(path.dirname(out.removed[0].path)), fs.realpathSync(proj));
   assert.ok(!fs.existsSync(projectFile), 'emptied project file is removed rather than left as {}');
-  const manifest = fs.readJsonSync(path.join(tmp, '.dxai', 'manifest.json'));
+  const manifest = fs.readJsonSync(path.join(proj, '.dxai', 'manifest.json'));
   assert.equal(manifest.mcp['claude-code'], undefined);
 });
 
@@ -211,5 +218,5 @@ test('e2e add: a stdio server with a required input uses the project directory b
   const r = runCli(['add', 'filesystem', '--agents', 'cursor', '--yes', '--json']);
   assert.equal(r.status, 0, r.stderr);
   const cfg = fs.readJsonSync(cursorMcpPath());
-  assert.equal(fs.realpathSync(cfg.mcpServers.filesystem.args.at(-1)), fs.realpathSync(tmp)); // not the whole home directory
+  assert.equal(fs.realpathSync(cfg.mcpServers.filesystem.args.at(-1)), fs.realpathSync(proj)); // not the whole home directory
 });

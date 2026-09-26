@@ -40,7 +40,7 @@ Auto-generated flag reference. Pulled from every subcommand registered in `bin/c
 | `--registry-version <ref>` | registry tag/branch to fetch (default: main) | `update` | — |
 | `--skills <list>` | comma-separated skill IDs | `both`, `project`, `save-profile`, `system` | — |
 | `--stack <list>` | comma-separated tech stack IDs | `both`, `project`, `save-profile`, `system` | — |
-| `--tools <list>` | comma-separated automation tool IDs (agent-browser,agent-device) | `both`, `project`, `system` | — |
+| `--tools <list>` | comma-separated automation tool IDs to install globally with npm (agent-browser,agent-device); none unless named | `both`, `project`, `save-profile`, `system` | — |
 | `-y, --yes` | skip prompts; use defaults / values from flags | `add`, `both`, `cleanup`, `project`, `rollback`, `system` | — |
 
 ## Environment variables

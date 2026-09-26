@@ -24,9 +24,9 @@ Both files share the same shape and are written by the helpers in `src/manifest.
 | `updatedAt` | `string` (ISO 8601) | Timestamp of the most recent write. |
 | `agents` | `string[]` | Agent IDs for which dxai has installed something. |
 | `mcp` | `{ [agentId]: { [serverId]: { addedAt, configPath } } }` | Per-agent record of installed MCP servers. `addedAt` is ISO 8601; `configPath` points at the file dxai wrote into. |
-| `skills` | `{ [skillId]: { addedAt, updatedAt, path, dirs } }` | Installed agent skills. `dirs` lists every skill directory dxai wrote (skills install per project, mirrored to `.claude/skills` for Claude Code); `path` is the base directory of the latest install, kept for older readers. Cleanup removes exactly the recorded `dirs`. |
-| `tools` | — | — |
-| `files` | `[{ relativePath, addedAt }]` | Project files dxai created (`AGENTS.md`, `.cursor/rules/*.mdc`, etc.). Used by `dxai-cli status` to detect deletion. |
+| `skills` | `{ [skillId]: { addedAt, updatedAt, dirs } }` | Installed agent skills. `dirs` lists every skill directory dxai created (skills install per project, mirrored to `.claude/skills` for Claude Code); a directory that already existed is never recorded. Cleanup removes exactly the recorded `dirs`. Older manifests may carry a `path` base directory instead. |
+| `tools` | `{ [toolId]: { addedAt } }` | Automation tools dxai installed globally with npm (system manifest only). Cleanup does not uninstall them. |
+| `files` | `[{ relativePath, addedAt, sha256 }]` | Project files dxai created (`AGENTS.md`, `.cursor/skills/*/SKILL.md`, etc.), with the SHA-256 of the content it wrote. `status` uses the list to detect deletion; cleanup removes only listed files, and skips one whose content no longer matches its hash (you edited it). |
 
 ## Empty manifest
 

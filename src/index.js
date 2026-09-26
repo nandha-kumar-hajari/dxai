@@ -15,10 +15,10 @@ import {
 import { MCP_SERVERS, MCP_CATEGORIES } from './registry/mcp-servers.js';
 import { SKILLS, SKILL_CATEGORIES } from './registry/skills.js';
 import { AUTOMATION_TOOLS, AUTOMATION_TOOL_CATEGORIES } from './registry/automation-tools.js';
-import { TECH_STACKS, CURSOR_RULES, CURSOR_COMMANDS } from './registry/stacks.js';
+import { TECH_STACKS, CURSOR_COMMANDS } from './registry/stacks.js';
 import { detectProject } from './detect-project.js';
 import {
-  writeMcpConfigs, writeProjectMcpConfigs, writeCursorRules, writeCursorCommands,
+  writeMcpConfigs, writeProjectMcpConfigs, writeCursorCommands,
   writeCursorIgnore, writeProjectInstructions, installSkills,
   writeGitattributes, writeEditorconfig, writeAgentsMd,
   previewMcpConfigs,
@@ -30,6 +30,7 @@ import { maybeRefreshCatalog } from './auto-update.js';
 import { resolveProfile, readProfile, mergeWithProfile, saveProfile, listProfiles } from './profile.js';
 import {
   recordSystemMcp, recordSystemSkills, recordSystemTools, recordProjectMcp, recordProjectSkills, recordProjectFiles,
+  assertProjectDirectory,
 } from './manifest.js';
 
 // Count per-step failures captured inside a flow's result maps, so a partially
@@ -244,6 +245,9 @@ async function installAndReportSkills(selectedSkillIds, selectedAgents, runtime,
         successMsg(`Skills installed: ${skillResults.installed.join(', ')}`);
         infoMsg(`Skills directory: ${skillResults.directory}`);
       }
+      if (skillResults.skipped?.length > 0) {
+        infoMsg(`Already installed, skipped: ${skillResults.skipped.join(', ')}`);
+      }
       for (const err of skillResults.errors) {
         warnMsg(`Skill "${err.name}": ${err.error}`);
       }
@@ -280,12 +284,15 @@ async function runSystem(ctx, runtime) {
   });
 
   // ── Suggested Automation Tools ──
+  // These are global `npm install -g` installs on the user's machine, so they
+  // are strictly opt-in: never implied by --yes, unticked in the picker, and
+  // only installed when named via --tools, a profile, or picked by hand.
   const selectedToolIds = await resolveSelection({
     flag: runtime.tools,
     knownIds: AUTOMATION_TOOLS.map((t) => t.id),
     label: 'automation tool ID',
     nonInteractive: runtime.nonInteractive,
-    defaults: () => AUTOMATION_TOOLS.filter((t) => t.recommended).map((t) => t.id),
+    defaults: () => [],
     prompt: async () => {
       const detectedTools = detectAutomationTools(AUTOMATION_TOOLS);
 
@@ -293,12 +300,12 @@ async function runSystem(ctx, runtime) {
         console.log();
         sectionHeader('Suggested Automation Tools');
         console.log();
-        infoMsg('★ = suggested  •  Standalone CLIs that give your AI agents browser & device control');
+        infoMsg('★ = suggested  •  Standalone CLIs that give your AI agents browser & device control, installed globally with npm');
         console.log();
       });
 
       const toolChoices = buildCatalogChoices(AUTOMATION_TOOL_CATEGORIES, detectedTools, {
-        decorate: (t) => ({ status: t.installed ? chalk.green(' (detected)') : '' }),
+        decorate: (t) => ({ status: t.installed ? chalk.green(' (detected)') : '', note: chalk.dim(' (npm install -g)'), checked: false }),
       });
 
       const { picked } = await prompt([
@@ -474,11 +481,10 @@ async function runProject(ctx, runtime, { handleSkills = false } = {}) {
     if (profile.exists) {
       sectionHeader('Project Detected');
       console.log();
-      const maturityDetail = profile.git.isRepo
-        ? `${profile.maturity} (${profile.git.commitCount} commits, ${profile.git.ageInDays} days)`
-        : profile.maturity;
-      successMsg(`Maturity: ${maturityDetail}`);
       if (profile.detectedStacks.length > 0) successMsg(`Detected stacks: ${profile.detectedStacks.join(', ')}`);
+      if (profile.language.frameworks.length > 0) successMsg(`Versions: ${profile.language.frameworks.map((f) => `${f.name} ${f.version}`).join(', ')}`);
+      for (const fact of profile.language.runtime) successMsg(fact);
+      if (profile.tooling.packageManager) successMsg(`Package manager: ${profile.tooling.packageManager}`);
       if (profile.tooling.linter) successMsg(`Linter: ${profile.tooling.linter.type}`);
       if (profile.tooling.formatter) successMsg(`Formatter: ${profile.tooling.formatter.type}`);
       if (profile.tooling.testFramework) successMsg(`Tests: ${profile.tooling.testFramework.type}`);
@@ -496,13 +502,14 @@ async function runProject(ctx, runtime, { handleSkills = false } = {}) {
   });
 
   // ── Tech Stack Selection ──
+  // The stack line in AGENTS.md is a stated fact, so nothing is assumed: with no
+  // --stack and nothing detected, the file simply has no stack line.
   const selectedStackIds = await resolveSelection({
     flag: runtime.stack,
     knownIds: TECH_STACKS.map((s) => s.id),
     label: 'stack ID',
-    requireNonEmpty: true,
     nonInteractive: runtime.nonInteractive,
-    defaults: () => (profile.detectedStacks.length > 0 ? profile.detectedStacks : ['node']),
+    defaults: () => profile.detectedStacks,
     prompt: async () => {
       quiet(runtime, () => {
         console.log();
@@ -521,7 +528,6 @@ async function runProject(ctx, runtime, { handleSkills = false } = {}) {
             checked: profile.detectedStacks.includes(s.id),
           })),
           loop: false,
-          validate: (ans) => ans.length > 0 || 'Please select at least one stack.',
         },
       ]);
       return picked;
@@ -531,7 +537,7 @@ async function runProject(ctx, runtime, { handleSkills = false } = {}) {
   // ── Project Features Checklist ──
   const allFeatures = [];
   if (hasCursor) {
-    allFeatures.push('cursor-rules', 'cursor-commands', 'cursor-ignore');
+    allFeatures.push('cursor-commands', 'cursor-ignore');
   }
   const agentsWithProjectMcp = selectedAgents.filter((a) => typeof a.projectMcpPath === 'function');
   if (agentsWithProjectMcp.length > 0) allFeatures.push('project-mcp');
@@ -539,7 +545,9 @@ async function runProject(ctx, runtime, { handleSkills = false } = {}) {
 
   const selectedFeatures = await resolveSelection({
     flag: runtime.features,
-    knownIds: allFeatures,
+    // `cursor-rules` is retired but still accepted, so existing profiles and
+    // scripts keep working; it writes nothing (see below).
+    knownIds: [...allFeatures, RETIRED_CURSOR_RULES],
     label: 'feature ID',
     nonInteractive: runtime.nonInteractive,
     defaults: () => [...allFeatures],
@@ -553,7 +561,6 @@ async function runProject(ctx, runtime, { handleSkills = false } = {}) {
       const featureChoices = [];
       if (hasCursor) {
         featureChoices.push(
-          { name: 'Cursor Rules — stack-specific .mdc rule files', value: 'cursor-rules', checked: true },
           { name: 'Cursor Commands — /pr, /fix-issue, /review, /test-all, /refactor (as .cursor/skills)', value: 'cursor-commands', checked: true },
           { name: '.cursorignore — exclude noise from AI context', value: 'cursor-ignore', checked: true },
         );
@@ -562,8 +569,8 @@ async function runProject(ctx, runtime, { handleSkills = false } = {}) {
         featureChoices.push({ name: 'Project-level MCP — .vscode/mcp.json, .cursor/mcp.json', value: 'project-mcp', checked: true });
       }
       featureChoices.push(
-        { name: 'CLAUDE.md / GEMINI.md — agent instruction files', value: 'agent-instructions', checked: true },
-        { name: 'AGENTS.md — agent rules + project context (Codex CLI & other AGENTS.md-aware agents)', value: 'agents-md', checked: true },
+        { name: 'CLAUDE.md / GEMINI.md — only for agents that can\'t read AGENTS.md themselves (Gemini CLI, Claude Code before 2.1.281)', value: 'agent-instructions', checked: true },
+        { name: 'AGENTS.md — verified project facts: versions, commands, tooling (read natively by Claude Code, Codex, Cursor, Copilot, Devin, Antigravity)', value: 'agents-md', checked: true },
         { name: '.gitattributes — AI-friendly git config', value: 'gitattributes', checked: true },
         { name: '.editorconfig — consistent formatting', value: 'editorconfig', checked: true },
       );
@@ -617,7 +624,7 @@ async function runProject(ctx, runtime, { handleSkills = false } = {}) {
     sectionHeader('Project Setup Summary');
     console.log();
     console.log(theme.label('  Tools:     ') + selectedAgents.map((a) => a.name).join(', '));
-    console.log(theme.label('  Stack:     ') + selectedStackIds.join(', '));
+    console.log(theme.label('  Stack:     ') + (selectedStackIds.join(', ') || 'none detected'));
     console.log(theme.label('  Features:  ') + (selectedFeatures.length > 0 ? selectedFeatures.join(', ') : 'none'));
     if (projectMcpIds.length > 0) {
       console.log(theme.label('  Proj MCP:  ') + projectMcpIds.join(', '));
@@ -676,13 +683,8 @@ async function runProject(ctx, runtime, { handleSkills = false } = {}) {
 
   const writtenFiles = [];
 
-  if (selectedFeatures.includes('cursor-rules')) {
-    const written = writeCursorRules(selectedStackIds, CURSOR_RULES, profile);
-    for (const name of written) writtenFiles.push(path.join('.cursor', 'rules', name));
-    quiet(runtime, () => {
-      if (written.length > 0) successMsg(`Cursor rules created: ${written.join(', ')}`);
-      else infoMsg('Cursor rules already exist, skipped');
-    });
+  if (selectedFeatures.includes(RETIRED_CURSOR_RULES)) {
+    quiet(runtime, () => infoMsg('cursor-rules is retired: Cursor reads AGENTS.md natively, so the project facts go there instead of .cursor/rules.'));
   }
 
   if (selectedFeatures.includes('cursor-commands')) {
@@ -704,12 +706,16 @@ async function runProject(ctx, runtime, { handleSkills = false } = {}) {
   }
 
   if (selectedFeatures.includes('agent-instructions')) {
-    const instructionFiles = writeProjectInstructions(selectedAgents, selectedStackIds, profile, {
-      importAgentsMd: selectedFeatures.includes('agents-md') || fs.existsSync(path.join(process.cwd(), 'AGENTS.md')),
+    // Detected entries carry the installed version, which decides whether an
+    // agent still needs its own file (see writeProjectInstructions).
+    const detectedSelected = ctx.agents.filter((a) => selectedAgentIds.includes(a.id));
+    const { written, notes } = writeProjectInstructions(detectedSelected, selectedStackIds, profile, {
+      agentsMd: selectedFeatures.includes('agents-md') || fs.existsSync(path.join(process.cwd(), 'AGENTS.md')),
     });
-    for (const name of instructionFiles) writtenFiles.push(name);
+    for (const name of written) writtenFiles.push(name);
     quiet(runtime, () => {
-      if (instructionFiles.length > 0) successMsg(`Project instructions created: ${instructionFiles.join(', ')}`);
+      if (written.length > 0) successMsg(`Project instructions created: ${written.join(', ')}`);
+      for (const n of notes) (n.level === 'warn' ? warnMsg : infoMsg)(n.message);
     });
   }
 
@@ -799,7 +805,7 @@ export async function run(mode, opts = {}) {
           message: 'What would you like to set up?',
           choices: [
             { name: 'System  — global IDE configs, MCP servers, agent skills', value: 'system' },
-            { name: 'Project — AI-friendly project config (rules, CLAUDE.md, skills, etc.)', value: 'project' },
+            { name: 'Project — AGENTS.md project facts, CLAUDE.md, project MCP, skills', value: 'project' },
             { name: 'Both    — full system + project setup', value: 'both' },
           ],
         },
@@ -809,6 +815,8 @@ export async function run(mode, opts = {}) {
   }
 
   const runBoth = mode === 'both';
+  // Checked before anything is written, so `both` never half-applies here.
+  if (mode === 'project' || runBoth) assertProjectDirectory();
   const ctx = await sharedSetup(runtime);
 
   let systemResult = null;
@@ -884,12 +892,8 @@ export async function run(mode, opts = {}) {
     console.log(theme.dim(`    ${step++}. Restart your IDE/agent to pick up new MCP configs`));
   }
   if (projectResult) {
-    console.log(theme.dim(`    ${step++}. Customize the generated project files for your codebase`));
-    if (projectResult.selectedFeatures?.includes('agent-instructions')) {
-      console.log(theme.dim(`    ${step++}. Edit CLAUDE.md / GEMINI.md with project-specific instructions`));
-    }
     if (projectResult.selectedFeatures?.includes('agents-md')) {
-      console.log(theme.dim(`    ${step++}. Fill in AGENTS.md with your project's architecture details`));
+      console.log(theme.dim(`    ${step++}. Add what an agent can't infer from the code to AGENTS.md: architecture, conventions, gotchas`));
     }
   }
   console.log(theme.dim(`    ${step}. Re-run ${chalk.cyan('npx dxai-cli')} anytime to add more tools`));
@@ -914,10 +918,12 @@ export async function apply(nameOrPath, opts = {}) {
 }
 
 // Every project feature id the wizard can offer (the offered subset depends on
-// the selected agents, but a profile may name any of them).
+// the selected agents, but a profile may name any of them). `cursor-rules` is
+// retired — accepted so old profiles still apply, but it writes nothing.
+const RETIRED_CURSOR_RULES = 'cursor-rules';
 export const PROJECT_FEATURE_IDS = [
-  'cursor-rules', 'cursor-commands', 'cursor-ignore', 'project-mcp',
-  'agent-instructions', 'agents-md', 'gitattributes', 'editorconfig',
+  'cursor-commands', 'cursor-ignore', 'project-mcp',
+  'agent-instructions', 'agents-md', 'gitattributes', 'editorconfig', RETIRED_CURSOR_RULES,
 ];
 
 // Validate profile selections up front so a typo fails at `save-profile` time,
@@ -935,6 +941,7 @@ function validateProfileSelections(data) {
   check(data.agents, AGENT_DEFINITIONS.map((a) => a.id), 'agent ID');
   check(data.mcp, MCP_SERVERS.map((s) => s.id), 'MCP server ID');
   check(data.skills, SKILLS.map((s) => s.id), 'skill ID');
+  check(data.tools, AUTOMATION_TOOLS.map((t) => t.id), 'automation tool ID');
   check(data.stack, TECH_STACKS.map((s) => s.id), 'stack ID');
   check(data.features, PROJECT_FEATURE_IDS, 'feature ID');
 }
@@ -946,6 +953,7 @@ export async function saveProfileCmd(nameOrPath, opts = {}) {
     agents: opts.agents ? normalizeAgentIds(opts.agents) : opts.agents,
     mcp: opts.mcp,
     skills: opts.skills,
+    tools: opts.tools,
     features: opts.features,
     stack: opts.stack,
     mcpInputs: opts.mcpInputs,
@@ -954,7 +962,7 @@ export async function saveProfileCmd(nameOrPath, opts = {}) {
   if (empty) {
     throw new Error(
       'No selections to save. Pass values via flags, e.g.:\n' +
-      '  npx dxai-cli save-profile myteam --agents cursor --mcp github,playwright --features cursor-rules,agents-md'
+      '  npx dxai-cli save-profile myteam --agents cursor --mcp context7,playwright --features agents-md,cursor-commands'
     );
   }
   validateProfileSelections(data);

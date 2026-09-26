@@ -31,6 +31,7 @@ npx dxai-cli save-profile [options] [name]
 | `--agents <list>` | comma-separated agent IDs | required |
 | `--mcp <list>` | comma-separated MCP server IDs | required |
 | `--skills <list>` | comma-separated skill IDs | required |
+| `--tools <list>` | comma-separated automation tool IDs (installed globally with npm) | required |
 | `--features <list>` | comma-separated feature IDs | required |
 | `--stack <list>` | comma-separated stack IDs | required |
 | `--here` | save as project-local ./.dxai/profile.json instead | — |

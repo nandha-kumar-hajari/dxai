@@ -5,7 +5,7 @@ import path from 'path';
 import os from 'os';
 import {
   readManifest, writeManifest, MANIFEST_VERSION, recordProjectSkills, PROJECT_MANIFEST_PATH,
-  unrecordMcp,
+  unrecordMcp, recordProjectFiles, fileSha256, isHomeDirectory,
 } from '../src/manifest.js';
 
 let tmp;
@@ -51,16 +51,36 @@ test('readManifest tolerates malformed JSON (returns empty shape)', () => {
 });
 
 test('recordProjectSkills writes installed skills to the project manifest', () => {
-  recordProjectSkills({ installed: ['PDF', 'Frontend Design'], directory: path.join(tmp, '.agents', 'skills') }, tmp);
+  const base = path.join(tmp, '.agents', 'skills');
+  recordProjectSkills({ installed: ['pdf', 'frontend-design'], dirs: { pdf: [path.join(base, 'pdf')], 'frontend-design': [path.join(base, 'frontend-design')] } }, tmp);
   const m = readManifest(path.join(tmp, PROJECT_MANIFEST_PATH));
-  assert.ok(m.skills['PDF']);
-  assert.ok(m.skills['Frontend Design']);
-  assert.ok(m.skills['PDF'].addedAt);
-  assert.match(m.skills['PDF'].path, /\.agents[\\/]skills$/);
+  assert.ok(m.skills['pdf']);
+  assert.ok(m.skills['frontend-design']);
+  assert.ok(m.skills['pdf'].addedAt);
+  assert.deepEqual(m.skills['pdf'].dirs, [path.join(base, 'pdf')]);
+});
+
+test('recordProjectFiles stores a content hash, refreshed when the file is written again', () => {
+  fs.writeFileSync(path.join(tmp, 'AGENTS.md'), 'one');
+  recordProjectFiles(['AGENTS.md'], tmp);
+  const first = readManifest(path.join(tmp, PROJECT_MANIFEST_PATH)).files[0];
+  assert.equal(first.sha256, fileSha256(path.join(tmp, 'AGENTS.md')));
+  fs.writeFileSync(path.join(tmp, 'AGENTS.md'), 'two');
+  recordProjectFiles(['AGENTS.md'], tmp);
+  const files = readManifest(path.join(tmp, PROJECT_MANIFEST_PATH)).files;
+  assert.equal(files.length, 1);
+  assert.equal(files[0].sha256, fileSha256(path.join(tmp, 'AGENTS.md')));
+  assert.equal(files[0].addedAt, first.addedAt);
+});
+
+test('isHomeDirectory recognises the home directory, not a project inside it', () => {
+  assert.equal(isHomeDirectory(tmp, tmp), true);
+  fs.ensureDirSync(path.join(tmp, 'proj'));
+  assert.equal(isHomeDirectory(path.join(tmp, 'proj'), tmp), false);
 });
 
 test('recordProjectSkills is a no-op when nothing was installed', () => {
-  recordProjectSkills({ installed: [], directory: path.join(tmp, '.agents', 'skills') }, tmp);
+  recordProjectSkills({ installed: [], dirs: {}, directory: path.join(tmp, '.agents', 'skills') }, tmp);
   assert.ok(!fs.existsSync(path.join(tmp, PROJECT_MANIFEST_PATH)));
 });
 

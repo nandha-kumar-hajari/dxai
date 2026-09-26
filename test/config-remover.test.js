@@ -6,9 +6,10 @@ import os from 'os';
 import {
   scanJsonMcpConfig, removeJsonMcpServers,
   scanTomlMcpConfig, removeTomlMcpServers,
-  scanBackupFiles, scanProjectFiles,
-  outputHasServerId,
+  scanBackupFiles, recordedProjectFiles,
+  outputHasServerId, claudeMcpServerNames,
 } from '../src/config-remover.js';
+import { fileSha256 } from '../src/manifest.js';
 
 let tmp;
 beforeEach(() => { tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'dxai-rm-')); });
@@ -54,16 +55,63 @@ test('scanBackupFiles is specific to the configured filename', () => {
   assert.ok(found[0].endsWith('mcp.json.bak.2025-01-01'));
 });
 
-test('scanProjectFiles surfaces dxai-managed files only', () => {
+test('recordedProjectFiles returns only files the manifest names, never other files by name', () => {
+  fs.outputFileSync(path.join(tmp, '.cursor', 'rules', 'react.mdc'), 'generated');
+  fs.outputFileSync(path.join(tmp, '.cursor', 'rules', 'team.mdc'), 'the user\'s own rule');
+  fs.writeFileSync(path.join(tmp, '.cursorignore'), 'secrets/');
+  const manifest = { files: [{ relativePath: path.join('.cursor', 'rules', 'react.mdc'), sha256: fileSha256(path.join(tmp, '.cursor', 'rules', 'react.mdc')) }] };
+  const found = recordedProjectFiles(tmp, manifest);
+  assert.deepEqual(found.map((f) => f.relativePath), [path.join('.cursor', 'rules', 'react.mdc')]);
+  assert.equal(found[0].mayHaveCustomEdits, false);
+  assert.deepEqual(recordedProjectFiles(tmp, { files: [] }), []);
+});
+
+test('recordedProjectFiles protects files edited since dxai wrote them, instruction files, and unhashed legacy entries', () => {
+  const rule = path.join(tmp, 'r.mdc');
+  fs.writeFileSync(rule, 'generated');
+  const sha256 = fileSha256(rule);
+  fs.writeFileSync(rule, 'generated + the user\'s edit');
   fs.writeFileSync(path.join(tmp, 'AGENTS.md'), '# x');
-  fs.writeFileSync(path.join(tmp, 'README.md'), '# nope'); // should NOT be returned
-  fs.ensureDirSync(path.join(tmp, '.cursor', 'rules'));
-  fs.writeFileSync(path.join(tmp, '.cursor', 'rules', 'react.mdc'), 'x');
-  const found = scanProjectFiles(tmp);
-  const names = found.map((f) => f.relativePath).sort();
-  assert.ok(names.includes('AGENTS.md'));
-  assert.ok(names.some((n) => n.endsWith('react.mdc')));
-  assert.ok(!names.includes('README.md'));
+  fs.writeFileSync(path.join(tmp, 'legacy.mdc'), 'x');
+  const found = recordedProjectFiles(tmp, { files: [
+    { relativePath: 'r.mdc', sha256 },
+    { relativePath: 'AGENTS.md', sha256: fileSha256(path.join(tmp, 'AGENTS.md')) },
+    { relativePath: 'legacy.mdc' },
+  ] });
+  assert.deepEqual(found.map((f) => [f.relativePath, f.mayHaveCustomEdits, f.reason]), [
+    ['r.mdc', true, 'edited since dxai wrote it'],
+    ['AGENTS.md', true, 'instruction file'],
+    ['legacy.mdc', true, 'recorded without a content hash'],
+  ]);
+});
+
+test('recordedProjectFiles ignores manifest entries that point outside the project', () => {
+  const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'dxai-outside-'));
+  try {
+    fs.writeFileSync(path.join(outside, 'victim.txt'), 'x');
+    const rel = path.relative(tmp, path.join(outside, 'victim.txt'));
+    assert.deepEqual(recordedProjectFiles(tmp, { files: [{ relativePath: rel, sha256: fileSha256(path.join(outside, 'victim.txt')) }] }), []);
+  } finally {
+    fs.removeSync(outside);
+  }
+});
+
+test('removeJsonMcpServers snapshots the file before changing it', () => {
+  const p = path.join(tmp, 'mcp.json');
+  fs.writeJsonSync(p, { mcpServers: { github: {}, mine: {} } });
+  const r = removeJsonMcpServers(p, 'mcpServers', ['github']);
+  assert.ok(r.backup && fs.existsSync(r.backup));
+  assert.ok(fs.readJsonSync(r.backup).mcpServers.github, 'the snapshot holds the pre-removal content');
+  assert.deepEqual(Object.keys(fs.readJsonSync(p).mcpServers), ['mine']);
+  assert.equal(removeJsonMcpServers(p, 'mcpServers', ['github']).backup, undefined); // nothing removed, nothing snapshotted
+});
+
+test('removeTomlMcpServers snapshots the file before deleting it', () => {
+  const p = path.join(tmp, 'config.toml');
+  fs.writeFileSync(p, '[mcp_servers.x]\nurl = "https://a"\n');
+  const r = removeTomlMcpServers(p, ['x'], { removeIfEmpty: true });
+  assert.equal(r.deletedFile, true);
+  assert.match(fs.readFileSync(r.backup, 'utf8'), /mcp_servers\.x/);
 });
 
 // ── outputHasServerId (claude mcp list matching) ──
@@ -73,6 +121,21 @@ test('outputHasServerId matches whole tokens only — "git" must not match "gith
   assert.equal(outputHasServerId(output, 'playwright'), true);
   assert.equal(outputHasServerId(output, 'git'), false);
   assert.equal(outputHasServerId(output, 'play'), false);
+});
+
+test('claudeMcpServerNames reads the name column only — an id inside a URL or command is not a match', () => {
+  const output = [
+    'Checking MCP server health…',
+    '',
+    'docs: https://mcp.context7.com/mcp (HTTP) - ✓ Connected',
+    'pw: npx @playwright/mcp@latest  - ✓ Connected',
+    'claude.ai Notion: https://mcp.notion.com/mcp - ✓ Connected',
+    'github: https://api.githubcopilot.com/mcp/ (HTTP) - ✘ Failed to connect',
+  ].join('\n');
+  assert.deepEqual([...claudeMcpServerNames(output)], ['docs', 'pw', 'github']);
+  assert.equal(outputHasServerId(output, 'context7'), false);
+  assert.equal(outputHasServerId(output, 'playwright'), false);
+  assert.equal(outputHasServerId(output, 'github'), true);
 });
 
 test('outputHasServerId handles hyphenated ids and boundaries', () => {

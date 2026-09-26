@@ -14,7 +14,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
-        node: [18, 20, 22]
+        node: [20, 22, 24]
     steps:
       - uses: actions/checkout@v4
 
@@ -47,8 +47,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          # ESLint 10 needs a newer Node than the oldest supported runtime (18),
-          # so lint runs once here rather than in the test matrix.
+          # Lint and the drift check are platform-independent: run them once.
           node-version: 22
           cache: npm
 
