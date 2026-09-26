@@ -34,7 +34,7 @@ npx dxai-cli system --yes \
 
 npx dxai-cli project --yes \
   --stack react,node \
-  --features cursor-rules,agents-md,editorconfig
+  --features agents-md,agent-instructions,editorconfig
 ```
 
 Pass `--json` to get machine-readable output for piping into other tools. See [Non-interactive / CI](/guide/non-interactive/) for the full flag list.
@@ -46,7 +46,7 @@ Pass `--json` to get machine-readable output for piping into other tools. See [N
 npx dxai-cli save-profile --here \
   --agents cursor,claude-code \
   --mcp github,playwright \
-  --features cursor-rules,agents-md
+  --features agents-md,cursor-commands
 git add .dxai/profile.json && git commit -m "Add dxai profile"
 ```
 
@@ -67,7 +67,7 @@ Run `dxai-cli doctor` to validate everything's healthy:
 npx dxai-cli doctor
 ```
 
-If you ever want to back out, `dxai-cli cleanup` walks the manifest and removes only what dxai installed — it won't touch entries you added by hand.
+If you ever want to back out, `dxai-cli cleanup` walks the manifest and removes only what dxai installed — it won't touch entries you added by hand, even ones that share a catalogue name, or generated files you've edited since. Every config file it edits is snapshotted first, so `dxai-cli rollback` can undo it.
 
 ## Next steps
 

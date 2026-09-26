@@ -10,8 +10,9 @@ const FIELD_DOCS = {
   updatedAt: { type: '`string` (ISO 8601)', desc: 'Timestamp of the most recent write.' },
   agents: { type: '`string[]`', desc: 'Agent IDs for which dxai has installed something.' },
   mcp: { type: '`{ [agentId]: { [serverId]: { addedAt, configPath } } }`', desc: 'Per-agent record of installed MCP servers. `addedAt` is ISO 8601; `configPath` points at the file dxai wrote into.' },
-  skills: { type: '`{ [skillId]: { addedAt, updatedAt, path, dirs } }`', desc: 'Installed agent skills. `dirs` lists every skill directory dxai wrote (skills install per project, mirrored to `.claude/skills` for Claude Code); `path` is the base directory of the latest install, kept for older readers. Cleanup removes exactly the recorded `dirs`.' },
-  files: { type: '`[{ relativePath, addedAt }]`', desc: 'Project files dxai created (`AGENTS.md`, `.cursor/rules/*.mdc`, etc.). Used by `dxai-cli status` to detect deletion.' },
+  skills: { type: '`{ [skillId]: { addedAt, updatedAt, dirs } }`', desc: 'Installed agent skills. `dirs` lists every skill directory dxai created (skills install per project, mirrored to `.claude/skills` for Claude Code); a directory that already existed is never recorded. Cleanup removes exactly the recorded `dirs`. Older manifests may carry a `path` base directory instead.' },
+  tools: { type: '`{ [toolId]: { addedAt } }`', desc: 'Automation tools dxai installed globally with npm (system manifest only). Cleanup does not uninstall them.' },
+  files: { type: '`[{ relativePath, addedAt, sha256 }]`', desc: 'Project files dxai created (`AGENTS.md`, `.cursor/skills/*/SKILL.md`, etc.), with the SHA-256 of the content it wrote. `status` uses the list to detect deletion; cleanup removes only listed files, and skips one whose content no longer matches its hash (you edited it).' },
 };
 
 export default function generate() {

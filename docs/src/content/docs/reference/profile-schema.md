@@ -1,6 +1,6 @@
 ---
 title: Profile Schema
-description: Fields a dxai profile JSON file may contain. 7 keys.
+description: Fields a dxai profile JSON file may contain. 8 keys.
 ---
 <!--
 AUTO-GENERATED — do not edit by hand.
@@ -20,9 +20,10 @@ Auto-discovery: `./.dxai/profile.json` → `~/.dxai/config.json` → `~/.dxairc`
 | `agents` | `string[]` | Agent IDs to configure — see [Supported Agents](/reference/agents/) for the list; former ids (e.g. windsurf) are accepted. |
 | `mcp` | `string[]` | MCP server IDs to install. See [Registry / MCP servers](/registry/mcp-servers/). |
 | `skills` | `string[]` | Skill IDs to install. See [Registry / Skills](/registry/skills/). |
-| `features` | `string[]` | Project features to generate (cursor-rules, agents-md, editorconfig, etc.). |
+| `tools` | `string[]` | Automation tools to install globally with npm (`agent-browser`, `agent-device`). Opt-in: none are installed unless listed here or passed with `--tools`. |
+| `features` | `string[]` | Project features to generate (agents-md, agent-instructions, cursor-commands, editorconfig, etc.). `cursor-rules` is retired and accepted as a no-op. |
 | `stack` | `string[]` | Tech stack IDs. See [Registry / Stacks](/registry/stacks/). |
-| `mcpInputs` | `object` | Per-server input values, keyed by server ID. Example: `{"filesystem": {"allowedPath": "~"}}`. |
+| `mcpInputs` | `object` | Per-server input values, keyed by server ID. Saved with the profile but **not yet applied** by setup: required inputs still come from the prompt, or their defaults with `--yes`. |
 
 ## Example
 
@@ -34,27 +35,24 @@ Auto-discovery: `./.dxai/profile.json` → `~/.dxai/config.json` → `~/.dxairc`
     "claude-code"
   ],
   "mcp": [
-    "github",
     "playwright",
     "context7"
   ],
   "skills": [
     "frontend-design"
   ],
+  "tools": [
+    "agent-browser"
+  ],
   "features": [
-    "cursor-rules",
     "agents-md",
+    "agent-instructions",
     "editorconfig"
   ],
   "stack": [
     "react",
     "node"
-  ],
-  "mcpInputs": {
-    "filesystem": {
-      "allowedPath": "~/Code"
-    }
-  }
+  ]
 }
 ```
 

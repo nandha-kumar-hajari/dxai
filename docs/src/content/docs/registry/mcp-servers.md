@@ -1,6 +1,6 @@
 ---
 title: MCP Servers
-description: "17 MCP servers across 8 categories, 11 resolved from the official MCP Registry. Auto-generated from src/registry/data/mcp-servers.json."
+description: "17 MCP servers across 8 categories, 12 resolved from the official MCP Registry. Auto-generated from src/registry/data/mcp-servers.json."
 ---
 <!--
 AUTO-GENERATED — do not edit by hand.
@@ -29,9 +29,9 @@ Source control and code intelligence
 
 | ID | Name | Description | Agents | Required env | Required input | Source |
 | --- | --- | --- | --- | --- | --- | --- |
-| `github` | ★ GitHub | PRs, issues, repos, code search (official remote MCP, OAuth) | `cursor`, `claude-code`, `vscode`, `vscode-insiders`, `codex`, `gemini`, `antigravity`, `antigravity-ide`, `antigravity-cli`, `devin-desktop`, `devin-cli` | — | — | `io.github.github/github-mcp-server` |
+| `github` | GitHub | PRs, issues, repos, code search (official remote MCP). Signs in with OAuth in VS Code only; other agents need a GitHub PAT header you add yourself | `cursor`, `claude-code`, `vscode`, `vscode-insiders`, `codex`, `gemini`, `antigravity`, `antigravity-ide`, `antigravity-cli`, `devin-desktop`, `devin-cli` | — | — | `io.github.github/github-mcp-server` |
 | `gitlab` | GitLab | Merge requests, issues, pipelines (official remote MCP) | `cursor`, `claude-code`, `vscode`, `vscode-insiders`, `codex`, `gemini`, `antigravity`, `antigravity-ide`, `antigravity-cli`, `devin-desktop`, `devin-cli` | — | — | `com.gitlab/mcp` |
-| `claude-code-mcp` | Claude Code as MCP | Use Claude Code as a sub-agent inside other editors | `cursor`, `vscode`, `vscode-insiders`, `gemini`, `antigravity`, `antigravity-ide`, `antigravity-cli`, `devin-desktop`, `devin-cli` | — | — | bundled |
+| `claude-code-mcp` | Claude Code as MCP | Use Claude Code's tools (edit, bash, search) from another agent. Needs the `claude` CLI on PATH | `cursor`, `vscode`, `vscode-insiders`, `gemini`, `antigravity`, `antigravity-ide`, `antigravity-cli`, `devin-desktop`, `devin-cli` | — | — | bundled |
 
 ## 🎨 Design
 
@@ -48,7 +48,7 @@ Project management and communication
 | ID | Name | Description | Agents | Required env | Required input | Source |
 | --- | --- | --- | --- | --- | --- | --- |
 | `notion` | Notion | Read/write Notion pages and databases | `cursor`, `claude-code`, `vscode`, `vscode-insiders`, `codex`, `gemini`, `antigravity`, `antigravity-ide`, `antigravity-cli`, `devin-desktop`, `devin-cli` | — | — | `com.notion/mcp` |
-| `slack` | Slack | Search messages, channels, send notifications | `cursor`, `claude-code`, `vscode`, `vscode-insiders`, `codex`, `gemini`, `antigravity`, `antigravity-ide`, `antigravity-cli`, `devin-desktop`, `devin-cli` | `SLACK_BOT_TOKEN` | — | bundled |
+| `slack` | Slack | Search messages, channels, send notifications | `cursor`, `claude-code`, `vscode`, `vscode-insiders`, `codex`, `gemini`, `antigravity`, `antigravity-ide`, `antigravity-cli`, `devin-desktop`, `devin-cli` | `SLACK_BOT_TOKEN`, `SLACK_TEAM_ID` | — | bundled |
 | `linear` | Linear | Issues, projects, cycles management (official remote MCP, OAuth) | `cursor`, `claude-code`, `vscode`, `vscode-insiders`, `codex`, `gemini`, `antigravity`, `antigravity-ide`, `antigravity-cli`, `devin-desktop`, `devin-cli` | — | — | `app.linear/linear` |
 
 ## 🗄️  Database
@@ -58,7 +58,7 @@ Database access and management
 | ID | Name | Description | Agents | Required env | Required input | Source |
 | --- | --- | --- | --- | --- | --- | --- |
 | `supabase` | Supabase | Supabase database, auth, storage (official remote MCP) | `cursor`, `claude-code`, `vscode`, `vscode-insiders`, `codex`, `gemini`, `antigravity`, `antigravity-ide`, `antigravity-cli`, `devin-desktop`, `devin-cli` | — | — | `com.supabase/mcp` |
-| `neon` | Neon Postgres | Serverless Postgres database | `cursor`, `claude-code`, `vscode`, `vscode-insiders`, `codex`, `gemini`, `antigravity`, `antigravity-ide`, `antigravity-cli`, `devin-desktop`, `devin-cli` | `NEON_API_KEY` | — | bundled |
+| `neon` | Neon Postgres | Serverless Postgres database | `cursor`, `claude-code`, `vscode`, `vscode-insiders`, `codex`, `gemini`, `antigravity`, `antigravity-ide`, `antigravity-cli`, `devin-desktop`, `devin-cli` | — | — | `com.neon/mcp` |
 
 ## 🌐 Browser & Testing
 

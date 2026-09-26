@@ -20,8 +20,8 @@ An agent counts as installed when any signal hits: a command on `PATH`, a macOS 
 | --- | --- | --- | --- | --- | --- |
 | `cursor` | Cursor | `cursor` | `Cursor.app` | — | `~/.cursor` |
 | `claude-code` | Claude Code | `claude` | `Claude.app` | `~/.local/bin/claude` | `~/.claude` |
-| `vscode` | VS Code / GitHub Copilot | `code` | `Visual Studio Code.app` | — | `~/Library/Application Support/Code/User` |
-| `vscode-insiders` | VS Code Insiders | `code-insiders` | `Visual Studio Code - Insiders.app` | — | `~/Library/Application Support/Code - Insiders/User` |
+| `vscode` | VS Code / GitHub Copilot | `code` | `Visual Studio Code.app` | — | `~/Library/Application Support/Code/User` (macOS), `~/.config/Code/User` (Linux) |
+| `vscode-insiders` | VS Code Insiders | `code-insiders` | `Visual Studio Code - Insiders.app` | — | `~/Library/Application Support/Code - Insiders/User` (macOS), `~/.config/Code - Insiders/User` (Linux) |
 | `codex` | OpenAI Codex | `codex` | `ChatGPT.app` | — | `~/.codex` |
 | `gemini` | Gemini CLI | `gemini` | — | — | `~/.gemini` |
 | `antigravity` | Antigravity | — | `Antigravity.app` | — | `~/.gemini/antigravity` |
@@ -32,14 +32,14 @@ An agent counts as installed when any signal hits: a command on `PATH`, a macOS 
 
 ## MCP configuration
 
-Where dxai writes MCP servers for each agent, and the dialect it writes them in. Paths are shown for macOS/Linux; Windows equivalents follow each tool's convention (`%APPDATA%`, `%LOCALAPPDATA%`).
+Where dxai writes MCP servers for each agent, and the dialect it writes them in. Where macOS and Linux differ both are shown; Windows equivalents follow each tool's convention (`%APPDATA%`, `%LOCALAPPDATA%`).
 
 | ID | Global file | Project file | Key | Dialect |
 | --- | --- | --- | --- | --- |
 | `cursor` | `~/.cursor/mcp.json` | `./.cursor/mcp.json` | `mcpServers` | JSON, remote key `url`, env `${env:VAR}` · `type` on stdio |
 | `claude-code` | `~/.claude.json` (via CLI) | `./.mcp.json` | `mcpServers` | `claude mcp add --scope user …`; project: JSON, remote key `url`, env `${VAR}` · `type` on http/stdio |
-| `vscode` | `~/Library/Application Support/Code/User/mcp.json` | `./.vscode/mcp.json` | `servers` | JSON, remote key `url`, env `${env:VAR}` · `type` on http/stdio |
-| `vscode-insiders` | `~/Library/Application Support/Code - Insiders/User/mcp.json` | `./.vscode/mcp.json` | `servers` | JSON, remote key `url`, env `${env:VAR}` · `type` on http/stdio |
+| `vscode` | `~/Library/Application Support/Code/User/mcp.json` (macOS), `~/.config/Code/User/mcp.json` (Linux) | `./.vscode/mcp.json` | `servers` | JSON, remote key `url`, env `${env:VAR}` · `type` on http/stdio |
+| `vscode-insiders` | `~/Library/Application Support/Code - Insiders/User/mcp.json` (macOS), `~/.config/Code - Insiders/User/mcp.json` (Linux) | `./.vscode/mcp.json` | `servers` | JSON, remote key `url`, env `${env:VAR}` · `type` on http/stdio |
 | `codex` | `~/.codex/config.toml` | `./.codex/config.toml` | `mcp_servers` | TOML `[mcp_servers.<id>]`, env forwarded via `env_vars` |
 | `gemini` | `~/.gemini/settings.json` | `./.gemini/settings.json` | `mcpServers` | JSON, remote key `httpUrl`, env `${VAR}` |
 | `antigravity` | `~/.gemini/config/mcp_config.json` | — | `mcpServers` | JSON, remote key `serverUrl`, env value substituted at write time |
@@ -47,6 +47,15 @@ Where dxai writes MCP servers for each agent, and the dialect it writes them in.
 | `antigravity-cli` | `~/.gemini/config/mcp_config.json` | `./.agents/mcp_config.json` | `mcpServers` | JSON, remote key `serverUrl`, env value substituted at write time |
 | `devin-desktop` | `~/.config/devin/mcp_config.json` | `./.devin/mcp_config.json` | `mcpServers` | JSON, remote key `url`, env `${env:VAR}` |
 | `devin-cli` | `~/.config/devin/mcp_config.json` | `./.devin/mcp_config.json` | `mcpServers` | JSON, remote key `url`, env `${env:VAR}` |
+
+## Instruction files
+
+dxai writes one `AGENTS.md` of verified project facts. Agents not listed here read it natively. An agent with its own file gets that file only when it can't read `AGENTS.md` itself — a one-line import of it — and never once its installed version reads `AGENTS.md` on its own, because a stray `CLAUDE.md` stops Claude Code reading nested `AGENTS.md` files.
+
+| ID | Own file | Imports AGENTS.md with | Reads AGENTS.md natively since |
+| --- | --- | --- | --- |
+| `claude-code` | `CLAUDE.md` | `@AGENTS.md` | v2.1.281 |
+| `gemini` | `GEMINI.md` | `@./AGENTS.md` | not yet |
 
 ## Install commands
 
@@ -81,7 +90,7 @@ Renamed tools keep answering to their old id in `--agents`, profiles and manifes
 | ID | Verified | Checked against |
 | --- | --- | --- |
 | `cursor` | 2026-09-14 | <https://cursor.com/docs/context/mcp>, <https://cursor.com/docs/get-started/installation> |
-| `claude-code` | 2026-09-14 | <https://code.claude.com/docs/en/mcp>, <https://code.claude.com/docs/en/setup> |
+| `claude-code` | 2026-09-14 | <https://code.claude.com/docs/en/mcp>, <https://code.claude.com/docs/en/setup>, <https://code.claude.com/docs/en/memory> |
 | `vscode` | 2026-09-14 | <https://code.visualstudio.com/docs/agents/reference/mcp-configuration>, <https://code.visualstudio.com/docs/setup/linux> |
 | `vscode-insiders` | 2026-09-14 | <https://code.visualstudio.com/docs/agents/reference/mcp-configuration>, <https://code.visualstudio.com/docs/configure/profiles> |
 | `codex` | 2026-09-14 | <https://learn.chatgpt.com/docs/config-file/config-reference>, <https://learn.chatgpt.com/docs/extend/mcp?surface=cli> |

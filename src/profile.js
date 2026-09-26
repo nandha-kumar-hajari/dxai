@@ -12,6 +12,7 @@ export const PROFILE_KEYS = [
   'agents',     // string[]
   'mcp',        // string[]
   'skills',     // string[]
+  'tools',      // string[] — automation tools (global npm installs); opt-in only
   'features',   // string[]
   'stack',      // string[]
   'mcpInputs',  // { [serverId]: { [inputKey]: value } }
