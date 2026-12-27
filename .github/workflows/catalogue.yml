@@ -1,0 +1,55 @@
+name: Catalogue update
+
+# Once a week, look for new versions in the verified publishers' repositories,
+# check them, and open one pull request to approve. Nothing merges by itself.
+on:
+  schedule:
+    - cron: '0 7 * * 1' # Mondays 07:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      BRANCH: bot/catalogue
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
+        with:
+          go-version-file: go.mod
+      - name: Build the catalogue
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -o pipefail
+          go run ./tools/catalog 2>&1 | tee "$RUNNER_TEMP/log"
+      - run: go test ./...
+      - name: Open or update the pull request
+        run: |
+          if [ -z "$(git status --porcelain internal/catalog tools/catalog)" ]; then echo "nothing new"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B "$BRANCH"
+          git add internal/catalog tools/catalog
+          git commit -m "chore(catalogue): weekly update from verified publishers"
+          git push --force origin "$BRANCH"
+          {
+            echo "Everything below passed the automatic checks, or is listed as held or refused."
+            echo
+            echo '```'
+            tail -c 60000 "$RUNNER_TEMP/log" | sed 's/```/` ` `/g'
+            echo '```'
+          } > "$RUNNER_TEMP/body.md"
+          title="chore(catalogue): weekly update from verified publishers"
+          if [ "$(gh pr list --head "$BRANCH" --state open --json number --jq length)" != 0 ]; then
+            gh pr edit "$BRANCH" --title "$title" --body-file "$RUNNER_TEMP/body.md"
+          else
+            gh pr create --base "${{ github.event.repository.default_branch }}" --head "$BRANCH" --title "$title" --body-file "$RUNNER_TEMP/body.md"
+          fi
