@@ -1,2 +1,3 @@
 # Public keys that may sign a dxai release, one per line.
 # Made by: go run ./tools/release keygen
+uIKEiS9UD1MCXoZyHfT+AER6XdZbztazIV4jh0CMUlI=
