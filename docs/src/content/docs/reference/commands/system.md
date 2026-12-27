@@ -25,7 +25,7 @@ npx dxai-cli system [options]
 | `--agents <list>` | comma-separated agent IDs (cursor,claude-code,vscode,vscode-insiders,codex,gemini,antigravity,antigravity-ide,antigravity-cli,devin-desktop,devin-cli; former ids like windsurf still work) | required |
 | `--mcp <list>` | comma-separated MCP server IDs | required |
 | `--skills <list>` | comma-separated skill IDs | required |
-| `--tools <list>` | comma-separated automation tool IDs (agent-browser,agent-device) | required |
+| `--tools <list>` | comma-separated automation tool IDs to install globally with npm (agent-browser,agent-device); none unless named | required |
 | `--features <list>` | comma-separated project feature IDs | required |
 | `--stack <list>` | comma-separated tech stack IDs | required |
 | `--profile <nameOrPath>` | load a saved profile (name or path) | required |

@@ -5,10 +5,10 @@ sidebar:
   order: 3
 ---
 
-dxai uses Node's built-in test runner — no extra test framework. Tests run through `scripts/run-tests.mjs`, a portable runner that enumerates `test/*.test.js` explicitly so the suite behaves identically on Node 18–22 across Linux, macOS, and Windows (glob expansion differs per platform).
+dxai uses Node's built-in test runner — no extra test framework. Tests run through `scripts/run-tests.mjs`, a portable runner that enumerates `test/*.test.js` explicitly so the suite behaves identically on Node 20–24 across Linux, macOS, and Windows (glob expansion differs per platform).
 
 ```bash
-npm test                                    # full suite (160+ tests, a few seconds)
+npm test                                    # full suite (a few seconds)
 node --test test/runtime.test.js            # single file
 npm run smoke                               # quick --version + --help check
 npm run lint                                # ESLint (flat config)
@@ -46,7 +46,7 @@ npm run lint                                # ESLint (flat config)
 
 `.github/workflows/ci.yml` runs three jobs on every push and PR:
 
-1. **Test matrix** — Ubuntu / macOS / Windows × Node 18 / 20 / 22: syntax check of every source file, `npm test`, smoke run.
+1. **Test matrix** — Ubuntu / macOS / Windows × Node 20 / 22 / 24: syntax check of every source file, `npm test`, smoke run.
 2. **Lint** — `npm run lint` on Node 22.
 3. **Docs drift** — `npm run docs:check` verifies generated reference docs match the committed ones.
 

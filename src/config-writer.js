@@ -2,10 +2,10 @@ import fs from 'fs-extra';
 import path from 'path';
 import os from 'os';
 import { execFileSync } from 'child_process';
-import { warnMsg, infoMsg } from './branding.js';
-import { buildAgentsMd, buildClaudeMd, buildGeminiMd, buildCursorRule } from './registry/stacks.js';
+import { warnMsg } from './branding.js';
+import { buildAgentsMd, buildInstructionFile } from './registry/stacks.js';
 import { isValidRepo, isValidSkillPath, isSafeId } from './registry/validate.js';
-import { tomlString } from './detect.js';
+import { tomlString, versionAtLeast } from './detect.js';
 import { listClaudeCodeMcpOutput, outputHasServerId } from './config-remover.js';
 import { writeFileAtomic, writeJsonAtomic } from './fs-atomic.js';
 import { backupFile } from './backup.js';
@@ -21,12 +21,14 @@ function escapeRegExp(s) {
 // Resolve a user-provided path: expand ~ and $HOME, and anchor a relative path
 // (`.`, `./data`) to the current project so an MCP server that is later spawned
 // from some other working directory still gets the directory the user meant.
-export function resolveInputPath(value, { home = HOME, cwd = process.cwd() } = {}) {
+export function resolveInputPath(value, { home = HOME, cwd = process.cwd(), pathApi = path } = {}) {
   if (typeof value !== 'string') return value;
+  // `\` separates paths only on Windows; elsewhere it is a legal filename character.
+  const startsWithDir = (s, dir) => s.startsWith(`${dir}/`) || s.startsWith(`${dir}${pathApi.sep}`);
   let v = value.trim();
-  if (v === '~' || v.startsWith('~/')) v = path.join(home, v.slice(1));
+  if (v === '~' || startsWithDir(v, '~')) v = pathApi.join(home, v.slice(1));
   v = v.replace(/\$HOME\b/g, home);
-  if (v === '.' || v.startsWith('./') || v.startsWith('../')) v = path.resolve(cwd, v);
+  if (v === '.' || startsWithDir(v, '.') || startsWithDir(v, '..')) v = pathApi.resolve(cwd, v);
   return v;
 }
 
@@ -367,6 +369,25 @@ function substituteEnvLiterals(config) {
   return config;
 }
 
+// A project-level file lives in the repo and gets committed, so a secret must
+// never be written into one. Two ways it could be: a `secret` input (an API key
+// passed as an argument), or an agent whose config cannot reference environment
+// variables (envRef 'literal'), where dxai would have to write the value itself.
+// Returns the reason to refuse, or null.
+function projectSecretRefusal(agent, server, dialect) {
+  const secretInputs = Object.entries(server.requiresInput || {}).filter(([, def]) => def?.secret).map(([key]) => key);
+  if (secretInputs.length) {
+    return `"${server.id}" takes a secret (${secretInputs.join(', ')}), and dxai never writes secrets into project files. Add it globally instead: dxai-cli add ${server.id} --agents ${agent.id}`;
+  }
+  const envVars = Object.keys(server.requiresEnv || {});
+  if (dialect?.envRef === 'literal' && envVars.length) {
+    return `${agent.name} cannot read ${envVars.join(', ')} from the environment, so its value would be written into this repo. Add "${server.id}" globally instead: dxai-cli add ${server.id} --agents ${agent.id}`;
+  }
+  return null;
+}
+
+// Returns [{ id, config }] plus, for project files, [{ id, refused }] for servers
+// that would have put a secret into the repo.
 function resolveServersForAgent(agent, selectedServers, mcpRegistry, inputs, { project = false } = {}) {
   const dialect = project ? (agent.projectMcpDialect || agent.mcpDialect) : agent.mcpDialect;
   const out = [];
@@ -374,6 +395,10 @@ function resolveServersForAgent(agent, selectedServers, mcpRegistry, inputs, { p
     const server = mcpRegistry.find((s) => s.id === serverId);
     const block = project ? server?.projectConfigs?.[agent.id] : server?.configs?.[agent.id];
     if (!server || !block) continue;
+    if (project) {
+      const refused = projectSecretRefusal(agent, server, dialect);
+      if (refused) { out.push({ id: serverId, refused }); continue; }
+    }
     let config = substitutePlaceholders(block, buildReplacements(server, inputs));
     if (server.version) config = pinPackageVersion(config, server.version);
     if (dialect?.envRef === 'literal') config = substituteEnvLiterals(config);
@@ -433,27 +458,6 @@ export function writeMcpConfigs(selectedAgents, selectedServers, mcpRegistry, in
   }
 
   return results;
-}
-
-// ── Cursor Rules Writer ──
-export function writeCursorRules(selectedStacks, rulesMap, profile = null) {
-  const rulesDir = path.join(process.cwd(), '.cursor', 'rules');
-  fs.ensureDirSync(rulesDir);
-
-  const written = [];
-
-  // General rules always, with project context injected when a profile is known.
-  if (rulesMap.general) {
-    const content = buildCursorRule('general', profile) || rulesMap.general;
-    if (writeIfAbsent(path.join(rulesDir, 'general.mdc'), content)) written.push('general.mdc');
-  }
-
-  for (const stackId of selectedStacks) {
-    if (!rulesMap[stackId]) continue;
-    if (writeIfAbsent(path.join(rulesDir, `${stackId}.mdc`), rulesMap[stackId])) written.push(`${stackId}.mdc`);
-  }
-
-  return written;
 }
 
 // ── Cursor Commands Writer ──
@@ -611,21 +615,55 @@ export function writeAgentsMd(selectedStacks, profile = null) {
   return writeIfAbsent(path.join(process.cwd(), 'AGENTS.md'), buildAgentsMd(selectedStacks, profile));
 }
 
-// ── CLAUDE.md / GEMINI.md Writer ──
-export function writeProjectInstructions(selectedAgents, selectedStacks, profile = null, { importAgentsMd = false } = {}) {
+// ── Agent instruction files (CLAUDE.md, GEMINI.md) ──
+// Decided per agent from its `instructionFile` definition (src/detect.js), so a
+// vendor adding native AGENTS.md support is a one-field change there:
+//  - no AGENTS.md in the project → the agent's file carries the facts itself
+//  - the agent reads AGENTS.md on its own → no file. Anything not known to be
+//    older than `readsAgentsMdSince` counts, including an agent not installed
+//    here (a fresh install is current). A pointer file would only shadow
+//    AGENTS.md: a CLAUDE.md stops Claude Code reading nested AGENTS.md files.
+//  - an installed version that predates it → a one-line import of AGENTS.md
+// `selectedAgents` should carry the detected `version`. Returns { written, notes }.
+const IMPORTS_AGENTS_MD = /^\s*@(\.\/)?AGENTS\.md\s*$/m;
+
+export function writeProjectInstructions(selectedAgents, selectedStacks, profile = null, { agentsMd = false } = {}) {
   const written = [];
+  const notes = [];
+  const seen = new Set();
 
-  const hasClaudeCode = selectedAgents.some((a) => a.id === 'claude-code');
-  const hasGemini = selectedAgents.some((a) => a.id === 'gemini');
+  for (const agent of selectedAgents) {
+    const spec = agent.instructionFile;
+    if (!spec || seen.has(spec.name)) continue;
+    seen.add(spec.name);
+    const target = path.join(process.cwd(), spec.name);
 
-  if (hasClaudeCode && writeIfAbsent(path.join(process.cwd(), 'CLAUDE.md'), buildClaudeMd(selectedStacks, profile, { importAgentsMd }))) {
-    written.push('CLAUDE.md');
+    // An existing file wins (it is never overwritten), but one that doesn't
+    // import AGENTS.md hides it from this agent — say so.
+    if (fs.existsSync(target)) {
+      let content = '';
+      try { content = fs.readFileSync(target, 'utf-8'); } catch { /* unreadable: nothing to add */ }
+      if (agentsMd && !IMPORTS_AGENTS_MD.test(content)) {
+        notes.push({ level: 'warn', message: `${spec.name} exists but doesn't import AGENTS.md, so ${agent.name} reads it instead of AGENTS.md. Add a line \`${spec.importLine}\` to it.` });
+      }
+      continue;
+    }
+
+    if (agentsMd && spec.readsAgentsMdSince) {
+      const knownOlder = agent.version && !versionAtLeast(agent.version, spec.readsAgentsMdSince);
+      if (!knownOlder) {
+        notes.push({ level: 'info', message: `${agent.name} reads AGENTS.md itself (v${spec.readsAgentsMdSince}+), so no ${spec.name} is needed.` });
+        continue;
+      }
+      notes.push({ level: 'warn', message: `${agent.name} ${agent.version} predates native AGENTS.md support (v${spec.readsAgentsMdSince}), so ${spec.name} imports it. After upgrading you can delete ${spec.name}.` });
+    }
+
+    if (writeIfAbsent(target, buildInstructionFile(spec, agent.name, selectedStacks, profile, { importAgentsMd: agentsMd }))) {
+      written.push(spec.name);
+    }
   }
-  if (hasGemini && writeIfAbsent(path.join(process.cwd(), 'GEMINI.md'), buildGeminiMd(selectedStacks, profile))) {
-    written.push('GEMINI.md');
-  }
 
-  return written;
+  return { written, notes };
 }
 
 // ── Project-Level MCP Config Writer ──
@@ -634,10 +672,12 @@ export function writeProjectMcpConfigs(agentsWithProjectMcp, selectedServers, mc
 
   for (const agent of agentsWithProjectMcp) {
     const agentResult = { agent: agent.name, added: 0, skipped: 0, errors: [], addedIds: [] };
-    const serversForAgent = resolveServersForAgent(agent, selectedServers, mcpRegistry, inputs, { project: true });
+    const resolved = resolveServersForAgent(agent, selectedServers, mcpRegistry, inputs, { project: true });
+    for (const { id, refused } of resolved.filter((s) => s.refused)) agentResult.errors.push({ id, error: refused });
+    const serversForAgent = resolved.filter((s) => !s.refused);
 
     if (serversForAgent.length === 0) {
-      agentResult.skipped = selectedServers.length;
+      agentResult.skipped = selectedServers.length - agentResult.errors.length;
       results[agent.id] = agentResult;
       continue;
     }
@@ -676,6 +716,7 @@ export async function downloadSkillMarkdown(skill, { fetchImpl = fetchText, time
 
 export async function installSkills(selectedSkills, skillRegistry, selectedAgents) {
   const installed = [];
+  const skipped = [];
   const errors = [];
 
   // Target directories. `.agents/skills` is the cross-tool convention read
@@ -686,6 +727,18 @@ export async function installSkills(selectedSkills, skillRegistry, selectedAgent
   const extraDirs = selectedAgents.some((a) => a.id === 'claude-code')
     ? [path.join(process.cwd(), '.claude', 'skills')]
     : [];
+
+  // Every place a skill can land: ours, the mirror, and the per-agent copies the
+  // `skills` CLI makes on its own (`.claude/skills` links, `agent/skills`). Only
+  // the ones that did not exist before this install are dxai's to record — a
+  // user's own `.claude/skills/<id>` must never become a cleanup target.
+  const landingDirs = (skillId) => [...new Set([
+    path.join(skillsBaseDir, skillId),
+    ...extraDirs.map((d) => path.join(d, skillId)),
+    path.join(process.cwd(), '.claude', 'skills', skillId),
+    path.join(process.cwd(), 'agent', 'skills', skillId),
+  ])];
+  const dirs = {};
 
   fs.ensureDirSync(skillsBaseDir);
 
@@ -712,10 +765,17 @@ export async function installSkills(selectedSkills, skillRegistry, selectedAgent
       continue;
     }
 
+    const existedBefore = new Set(landingDirs(skillId).filter((d) => fs.existsSync(d)));
+    const noteCreated = () => {
+      const created = landingDirs(skillId).filter((d) => !existedBefore.has(d) && fs.existsSync(d));
+      if (created.length) dirs[skillId] = created;
+    };
+
     const targetDir = path.join(skillsBaseDir, skillId);
     if (hasSkillContent(targetDir)) {
       mirror(skillId);
-      infoMsg(`Skill "${skill.name}" already installed, skipping`);
+      noteCreated();
+      skipped.push(skillId);
       continue;
     }
     // A leftover empty dir from a previous failed run would otherwise block a
@@ -762,8 +822,10 @@ export async function installSkills(selectedSkills, skillRegistry, selectedAgent
       }
     } catch (err) {
       errors.push({ id: skillId, name: skill.name, error: err.message });
+    } finally {
+      noteCreated();
     }
   }
 
-  return { installed, errors, directory: skillsBaseDir, extraDirectories: extraDirs };
+  return { installed, skipped, errors, dirs, directory: skillsBaseDir, extraDirectories: extraDirs };
 }

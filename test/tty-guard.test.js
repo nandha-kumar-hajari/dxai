@@ -18,11 +18,23 @@ test('--json implies non-interactive', () => {
 
 test('resolveInputPath anchors relative paths to the project and expands ~', () => {
   const home = '/home/u';
-  const cwd = '/work/app';
-  assert.equal(resolveInputPath('.', { home, cwd }), '/work/app');
-  assert.equal(resolveInputPath('./data', { home, cwd }), path.join('/work/app', 'data'));
+  const cwd = path.resolve('/work/app'); // carries a drive letter on Windows
+  assert.equal(resolveInputPath('.', { home, cwd }), cwd);
+  assert.equal(resolveInputPath('./data', { home, cwd }), path.join(cwd, 'data'));
   assert.equal(resolveInputPath('~/x', { home, cwd }), path.join(home, 'x'));
   assert.equal(resolveInputPath('/abs', { home, cwd }), '/abs');
+});
+
+test('resolveInputPath accepts backslash paths on Windows only', () => {
+  const win = { home: 'C:\\Users\\u', cwd: 'D:\\work\\app', pathApi: path.win32 };
+  assert.equal(resolveInputPath('~\\x', win), 'C:\\Users\\u\\x');
+  assert.equal(resolveInputPath('~/x', win), 'C:\\Users\\u\\x');
+  assert.equal(resolveInputPath('.\\data', win), 'D:\\work\\app\\data');
+  assert.equal(resolveInputPath('..\\data', win), 'D:\\work\\data');
+  assert.equal(resolveInputPath('C:\\abs', win), 'C:\\abs');
+
+  const posix = { home: '/home/u', cwd: '/work/app', pathApi: path.posix };
+  assert.equal(resolveInputPath('.\\data', posix), '.\\data');
 });
 
 test('rollback candidates include the project-level MCP files', () => {

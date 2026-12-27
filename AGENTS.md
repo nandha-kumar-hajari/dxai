@@ -9,13 +9,13 @@
 
 ## Tech Stack
 
-- **Runtime**: Node.js 18+ (ES modules only, no CommonJS)
+- **Runtime**: Node.js 20+ (ES modules only, no CommonJS)
 - **Language**: JavaScript (no TypeScript, but JSDoc is welcome)
 - **CLI framework**: Commander.js v14
 - **Interactive prompts**: Inquirer.js
 - **Tests**: `node:test` + `node:assert/strict` — run `npm test` (don't hardcode the count here; it drifts)
 - **Lint**: ESLint flat config (`eslint.config.mjs`) — run `npm run lint`
-- **CI**: GitHub Actions (Ubuntu/macOS/Windows x Node 18/20/22; lint + docs-drift on Node 22)
+- **CI**: GitHub Actions (Ubuntu/macOS/Windows x Node 20/22/24; lint + docs-drift on Node 22)
 
 ## Architecture
 
@@ -25,7 +25,7 @@ src/index.js            → Main orchestration: run(), apply(), saveProfileCmd()
 src/config-writer.js    → All file writers (JSON, TOML, CLI, markdown)
 src/config-remover.js   → Manifest-aware config removal
 src/detect.js           → OS, prerequisite detection + AGENT_DEFINITIONS (the single source of truth for every supported tool: detection, config paths, MCP dialect, docs, verifiedAt)
-src/detect-project.js   → Stack, tooling, git, maturity inference
+src/detect-project.js   → Project facts: stack, declared versions, runtime settings, package manager, commands, configured tools
 src/profile.js          → Profile load/merge/save/discovery
 src/manifest.js         → Install manifest tracking (.dxai/manifest.json)
 src/inspect.js          → list / status / doctor commands
@@ -47,19 +47,24 @@ src/registry/
   mcp-registry.js       → Official MCP Registry resolver: fetch a record, pick a transport, apply it to an entry
   mcp-servers.js        → MCP server catalog re-export
   skills.js             → Skills catalog re-export
-  stacks.js             → Tech stacks, rules, template generators
+  automation-tools.js   → Automation tool catalog re-export
+  stacks.js             → Tech stacks, Cursor slash commands, AGENTS.md / CLAUDE.md / GEMINI.md builders
   data/
     mcp-servers.json    → MCP server catalog (count lives in the JSON — don't cite numbers here, they drift)
-scripts/registry-sync.mjs → Re-resolves registry-linked catalog entries; run weekly by the catalog-health workflow (opens a bot PR)
-scripts/agent-health.mjs  → Flags agent definitions past their review window, vanished brew/winget channels, moved docs; weekly, opens an issue
-scripts/docs/gen-agents.mjs → Generates docs/reference/agents.md from AGENT_DEFINITIONS (docs:check fails if it drifts)
     skills.json         → Skills catalog
     automation-tools.json → Automation tool catalog
+scripts/
+  registry-sync.mjs     → Re-resolves registry-linked catalog entries; run weekly by the catalog-health workflow (opens a bot PR)
+  catalog-health.mjs    → Flags drifted pins and dead remote URLs; weekly, opens an issue
+  agent-health.mjs      → Flags agent definitions past their review window, vanished brew/winget channels, moved docs; weekly, opens an issue
+  run-tests.mjs         → Portable test runner (drops CI from the env, forces the bundled catalog)
+  check-syntax.mjs      → `node --check` over every src/bin file (CI)
+  docs/                 → Doc generators (gen-*.mjs) + check-drift.mjs; gen-agents.mjs renders docs/src/content/docs/reference/agents.md
 ```
 
 ## Data Flow
 
-1. **Detect** — OS, installed agents, prerequisites, project stack/tooling/maturity
+1. **Detect** — OS, installed agents, prerequisites, project stack/versions/tooling/commands
 2. **Collect** — Interactive prompts or CLI flags; resolve profile
 3. **Validate** — Unknown IDs throw with "Known: ..." hint
 4. **Write** — Merge configs, substitute placeholders, back up existing files, record manifest
@@ -145,16 +150,19 @@ exist surface themselves rather than rotting silently.
 - Conventional commits: `feat:`, `fix:`, `chore:`, `docs:`, `refactor:`, `test:`
 - One logical change per commit
 - Config writes must be idempotent — merge, don't overwrite
-- Back up existing config files before modifying them (only when the write actually changes something; snapshots are capped at 5 per file). Mint names only through `src/backup.js` — it guarantees two snapshots of one file never share a name, so a rollback can always be undone
+- Back up existing config files before modifying *or removing from* them — add, remove and cleanup alike (only when something actually changes; snapshots are capped at 5 per file). Mint names only through `src/backup.js` — it guarantees two snapshots of one file never share a name, so a rollback can always be undone
 - Every interactive question goes through `prompt()` / `confirm()` in `src/select.js`, never `inquirer.prompt` directly: the wrapper refuses to prompt without a TTY (piped stdin used to hang forever, closed stdin crashed). `--yes`, `CI=true` and `--json` all mean non-interactive
 - Anything that removes or restores must honour `--project` the same way the write path does (`projectConfigFormat` / `projectMcpKey`), and verify the on-disk result in tests — a "removed" message is not proof
-- Cleanup deletes only what the manifest records (MCP ids per agent, skill `dirs`, generated project files by their known names); never scan a home-level directory by catalogue id, a user's own skill may share the name
+- Cleanup deletes only what a manifest records: MCP ids per agent, skill `dirs` dxai created, project `files`. Never find candidates by catalogue id or by file name — a user's own `github` server or `team.mdc` rule shares the namespace. No record, no removal; an unreadable config is an error, not "nothing there". A recorded file whose `sha256` no longer matches was edited by the user and is kept under `--yes`. `test/cli.e2e.test.js` holds the "never touched by dxai" golden case
+- Project mode (setup, cleanup, `--project`) refuses to run in the home directory: there every project path is a global config and the project manifest is the system manifest
+- Never write a secret value into a project-level file (it gets committed): agents with `envRef: 'literal'` and `secret` inputs are refused for project scope with a pointer to the global install
 - Removal keeps a config file's mode (a 0600 file with a substituted secret must not come back as 0644) and deletes a project file it emptied rather than leaving `{}`
 - Codex TOML is emitted only via `tomlString()` in `src/detect.js`, and placeholder values spliced into a rendered `{ toml }` block are escaped the same way (`substitutePlaceholders`); registry ids are slug-checked by `isSafeId`, remote URLs must be https (`validateTransport`), and `requiresInput` / `requiresEnv` are shape-checked (`validateInputs`: no control characters, no quotes in defaults, env-var-shaped names) — a poisoned catalogue entry must not be able to inject into a config file. `test/toml-safety.test.js` holds the golden cases
 - Record all writes to the manifest for drift detection; skills are recorded by **id** (the on-disk directory name), never display name
 - Every agent definition must carry `docs` (the vendor pages it was verified against) and `verifiedAt`; `test/detect.test.js` enforces the shape and `scripts/agent-health.mjs` enforces freshness. See "Supported agents" below before touching `AGENT_DEFINITIONS`
 - Never hand-write per-agent `configs` blocks in the catalogue — declare `transport` and let derivation render each agent's dialect (`test/registry-schema.test.js` rejects entries without one)
-- Setup/add flows must exit non-zero when any per-step write fails (`errorCount` plumbing in `src/index.js` / `src/mcp-cmd.js`)
+- Setup, add, remove and cleanup must exit non-zero (and report `ok: false` in `--json`) when any step fails (`errorCount` plumbing in `src/index.js` / `src/mcp-cmd.js`, `ctx.errors` in `src/cleanup.js`)
+- Global installs on the user's machine (automation tools, `npm install -g`) are opt-in only: never a `--yes` default
 
 ## Supported agents (src/detect.js → AGENT_DEFINITIONS)
 
@@ -204,8 +212,10 @@ whenever the vendor ships a major version, and at least every 90 days:
 4. CLI-driven agents: default scope, flag order quirks, what expands and what
    doesn't (Claude Code: nothing expands at user scope, `--env` must not sit
    directly before the server name).
-5. Instruction and skills surfaces: which of `AGENTS.md` / `CLAUDE.md` /
-   `GEMINI.md` the tool reads natively; skills directories it discovers.
+5. Instruction and skills surfaces: whether the tool reads `AGENTS.md`
+   natively (and from which version) or its own file — record it in
+   `instructionFile` (`readsAgentsMdSince` once native support ships); skills
+   directories it discovers.
 6. Install commands: current brew cask token (`old_tokens` means a rename),
    winget id (publisher moves), official installer script, deprecations.
 7. Product status: rebrands, sunsets, audience restrictions → `notice`.
@@ -221,7 +231,9 @@ job in `catalog-health.yml` runs weekly and opens/updates an issue labelled
 
 ### Template Generators (src/registry/stacks.js)
 
-This file contains `buildAgentsMd()`, `buildClaudeMd()`, `buildGeminiMd()`, and `buildCursorRule()` — the functions that generate instruction files for *other* projects. Changes here affect every user's generated output. Test with multiple stack combinations before shipping.
+This file contains `buildAgentsMd()` and `buildInstructionFile()` — the functions that generate instruction files for *other* projects. Changes here affect every user's generated output.
+
+The rule: generated files state only facts `src/detect-project.js` verified in that repo (declared versions, runtime settings, package manager, commands the repo defines, configured tools), each traceable to a file. No style rules, framework advice or maturity guesses — they were generic, and often wrong for the repo at hand (Svelte 5 runes for a Svelte 4 app, ESM for a CommonJS codebase, Node/Express rules for Java). AGENTS.md carries the facts and most agents read it natively. An agent with its own file declares `instructionFile` in `AGENT_DEFINITIONS`; `writeProjectInstructions()` writes that file (a one-line import of AGENTS.md) only when the agent can't read AGENTS.md itself — never once its installed version reaches `readsAgentsMdSince`, since a stray CLAUDE.md stops Claude Code reading nested AGENTS.md files. When a vendor ships native support, set that field; no code change. `test/stacks.test.js` and `test/detect-project.test.js` hold the golden cases.
 
 ### Registry Data (src/registry/data/)
 

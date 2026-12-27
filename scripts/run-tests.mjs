@@ -25,11 +25,15 @@ if (files.length === 0) {
   process.exit(1);
 }
 
+// Tests must exercise the catalogue in the repo, not a developer's ~/.dxai cache.
+// CI is dropped: CI=true switches the CLI to non-interactive JSON output, and
+// GitHub Actions sets it for every step, so tests of the default text/prompt
+// behaviour would otherwise pass locally and fail in CI.
+const { CI: _ci, ...env } = process.env;
 const res = spawnSync(process.execPath, ['--test', ...files], {
   stdio: 'inherit',
   cwd: repoRoot,
-  // Tests must exercise the catalogue in the repo, not a developer's ~/.dxai cache.
-  env: { ...process.env, DXAI_REGISTRY_SOURCE: 'bundled' },
+  env: { ...env, DXAI_REGISTRY_SOURCE: 'bundled' },
 });
 
 if (res.error) {

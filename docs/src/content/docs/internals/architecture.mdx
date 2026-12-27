@@ -33,11 +33,11 @@ src/
     mcp-servers.js        # Catalog re-export + per-agent config derivation from `transport`
     skills.js             # Skills catalog re-export
     automation-tools.js   # Automation tools catalog re-export
-    stacks.js             # Tech stacks, Cursor rules, commands, instruction-file templates
+    stacks.js             # Tech stacks, Cursor commands, AGENTS.md / CLAUDE.md / GEMINI.md builders
     data/                 # Bundled JSON catalogs (MCP servers, skills, automation tools)
 test/                     # node:test suite (run `npm test` for the current count)
 scripts/
-  run-tests.mjs           # Portable test runner (Node 18–22, Windows-safe)
+  run-tests.mjs           # Portable test runner (Node 20–24, Windows-safe)
   catalog-health.mjs      # Weekly pin/URL drift checker (drives the GitHub issue bot)
   docs/                   # Docs generators + drift check
 .github/workflows/        # ci.yml (tests + lint + docs-check), docs.yml, catalog-health.yml

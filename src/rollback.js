@@ -1,10 +1,12 @@
 // `dxai rollback` — restore a config/project file from the most recent
 // `.bak.<ts>` snapshot dxai wrote before it last modified that file.
 //
-// Every writer backs up the target as `<file>.bak.<ts>` (see backupFile in
-// config-writer.js). This command finds those snapshots next to the files dxai
-// manages, picks the newest per file, and restores it — snapshotting the current
-// file first so the rollback is itself reversible.
+// Every MCP config edit — add, remove, cleanup — snapshots the target as
+// `<file>.bak.<ts>` first (see src/backup.js). This command finds those
+// snapshots next to the files dxai manages, picks the newest per file, and
+// restores it — snapshotting the current file first so the rollback is itself
+// reversible. Claude Code is configured through its own CLI and generated
+// project files are only ever created, never edited, so neither has snapshots.
 
 import fs from 'fs-extra';
 import path from 'path';
@@ -14,7 +16,7 @@ import {
   printBanner, sectionHeader, successMsg, warnMsg, infoMsg, theme,
 } from './branding.js';
 import { AGENT_DEFINITIONS } from './detect.js';
-import { scanBackupFiles, scanProjectFiles } from './config-remover.js';
+import { scanBackupFiles } from './config-remover.js';
 import { nextBackupPath } from './backup.js';
 import { prompt } from './select.js';
 
@@ -71,19 +73,22 @@ export function restoreBackup(original, backup, { dryRun = false } = {}) {
   return result;
 }
 
-// The files dxai may have backed up: file-based agent global configs (CLI agents
-// write no files), the agents' project-level MCP files in the cwd, and
-// dxai-generated project files in the cwd.
+// The files dxai may have backed up: file-based agent global configs, including
+// former locations a rename left behind (CLI agents write no files), and the
+// agents' project-level MCP files in the cwd.
 export function candidateOriginals(home, cwd) {
   const agentPaths = AGENT_DEFINITIONS
     .filter((a) => a.configFormat !== 'cli')
-    .map((a) => { try { return a.globalMcpPath(home); } catch { return null; } })
-    .filter(Boolean);
+    .flatMap((a) => {
+      try {
+        const legacy = typeof a.legacyGlobalMcpPaths === 'function' ? a.legacyGlobalMcpPaths(home) : [];
+        return [a.globalMcpPath(home), ...legacy];
+      } catch { return []; }
+    });
   const projectMcpPaths = AGENT_DEFINITIONS
     .filter((a) => typeof a.projectMcpPath === 'function')
     .map((a) => path.join(cwd, a.projectMcpPath()));
-  const projectPaths = scanProjectFiles(cwd).map((f) => f.absolutePath);
-  return [...agentPaths, ...projectMcpPaths, ...projectPaths];
+  return [...agentPaths, ...projectMcpPaths];
 }
 
 // Render an absolute path with the home dir collapsed to `~` for readability.

@@ -1,3 +1,4 @@
+import os from 'node:os';
 import { AGENT_DEFINITIONS, INSTALL_COMMANDS, AGENT_ID_ALIASES } from '../../src/detect.js';
 import { writePage, mdTable } from './lib/render.mjs';
 
@@ -7,6 +8,31 @@ const HOME = '/home/you';
 const tilde = (p) => (typeof p === 'string' ? p.replace(HOME, '~') : p);
 const code = (s) => '`' + s + '`';
 const list = (v) => (Array.isArray(v) ? v : v ? [v] : []);
+
+// Agent paths depend on the OS (VS Code's user dir) and on overrides such as
+// CODEX_HOME. Render them as the CLI computes them on a given platform with no
+// overrides set, so the page is identical whichever machine (or CI runner)
+// regenerates it — the drift gate used to fail on Linux for a page made on macOS.
+const PATH_ENV = ['CODEX_HOME', 'CLAUDE_CONFIG_DIR', 'APPDATA', 'LOCALAPPDATA'];
+function onPlatform(platform, fn) {
+  const realPlatform = os.platform;
+  const saved = PATH_ENV.map((k) => [k, process.env[k]]);
+  os.platform = () => platform;
+  for (const k of PATH_ENV) delete process.env[k];
+  try {
+    return fn();
+  } finally {
+    os.platform = realPlatform;
+    for (const [k, v] of saved) if (v !== undefined) process.env[k] = v;
+  }
+}
+
+// One path, or the macOS and Linux paths when they differ.
+function unixPath(fn) {
+  const mac = tilde(onPlatform('darwin', fn));
+  const linux = tilde(onPlatform('linux', fn));
+  return mac === linux ? code(mac) : `${code(mac)} (macOS), ${code(linux)} (Linux)`;
+}
 
 function describeDialect(d) {
   if (!d) return '—';
@@ -38,24 +64,36 @@ export default function generate() {
       a.name,
       list(a.detectCommand).map(code).join(', ') || '—',
       list(a.detectApp).map(code).join(', ') || '—',
-      (typeof a.detectPaths === 'function' ? a.detectPaths(HOME) : []).map((p) => code(tilde(p))).join(', ') || '—',
-      code(tilde(a.configDir(HOME))),
+      (typeof a.detectPaths === 'function' ? onPlatform('linux', () => a.detectPaths(HOME)) : []).map((p) => code(tilde(p))).join(', ') || '—',
+      unixPath(() => a.configDir(HOME)),
     ]),
   ));
   sections.push('');
 
   sections.push('## MCP configuration');
   sections.push('');
-  sections.push('Where dxai writes MCP servers for each agent, and the dialect it writes them in. Paths are shown for macOS/Linux; Windows equivalents follow each tool\'s convention (`%APPDATA%`, `%LOCALAPPDATA%`).');
+  sections.push('Where dxai writes MCP servers for each agent, and the dialect it writes them in. Where macOS and Linux differ both are shown; Windows equivalents follow each tool\'s convention (`%APPDATA%`, `%LOCALAPPDATA%`).');
   sections.push('');
   sections.push(mdTable(
     ['ID', 'Global file', 'Project file', 'Key', 'Dialect'],
     AGENT_DEFINITIONS.map((a) => [
       code(a.id),
-      a.configFormat === 'cli' ? code(tilde(a.globalMcpPath(HOME))) + ' (via CLI)' : code(tilde(a.globalMcpPath(HOME))),
+      unixPath(() => a.globalMcpPath(HOME)) + (a.configFormat === 'cli' ? ' (via CLI)' : ''),
       typeof a.projectMcpPath === 'function' ? code('./' + a.projectMcpPath()) : '—',
       code(a.mcpKey) + (a.projectMcpKey && a.projectMcpKey !== a.mcpKey ? ' / ' + code(a.projectMcpKey) : ''),
       describeDialect(a.mcpDialect) + (a.projectMcpDialect ? '; project: ' + describeDialect(a.projectMcpDialect) : ''),
+    ]),
+  ));
+  sections.push('');
+
+  sections.push('## Instruction files');
+  sections.push('');
+  sections.push('dxai writes one `AGENTS.md` of verified project facts. Agents not listed here read it natively. An agent with its own file gets that file only when it can\'t read `AGENTS.md` itself — a one-line import of it — and never once its installed version reads `AGENTS.md` on its own, because a stray `CLAUDE.md` stops Claude Code reading nested `AGENTS.md` files.');
+  sections.push('');
+  sections.push(mdTable(
+    ['ID', 'Own file', 'Imports AGENTS.md with', 'Reads AGENTS.md natively since'],
+    AGENT_DEFINITIONS.filter((a) => a.instructionFile).map((a) => [
+      code(a.id), code(a.instructionFile.name), code(a.instructionFile.importLine), a.instructionFile.readsAgentsMdSince ? `v${a.instructionFile.readsAgentsMdSince}` : 'not yet',
     ]),
   ));
   sections.push('');

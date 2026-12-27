@@ -107,3 +107,18 @@ test('every agent has an install command for each OS and shares one MCP dialect 
   const stateDirs = new Set(family.map((d) => d.configDir('/h')));
   assert.equal(stateDirs.size, 3, 'each Antigravity surface has its own state dir');
 });
+
+test('instructionFile, where set, names the file, how it imports AGENTS.md, and any native-support version', async () => {
+  const { AGENT_DEFINITIONS, versionAtLeast } = await import('../src/detect.js');
+  for (const a of AGENT_DEFINITIONS.filter((d) => d.instructionFile)) {
+    const { name, importLine, readsAgentsMdSince } = a.instructionFile;
+    assert.match(name, /^[A-Z]+\.md$/, a.id);
+    assert.match(importLine, /^@(\.\/)?AGENTS\.md$/, a.id);
+    if (readsAgentsMdSince !== undefined) assert.match(readsAgentsMdSince, /^\d+(\.\d+)*$/, a.id);
+  }
+  assert.equal(versionAtLeast('2.1.283', '2.1.281'), true);
+  assert.equal(versionAtLeast('2.1.281', '2.1.281'), true);
+  assert.equal(versionAtLeast('2.1.276', '2.1.281'), false);
+  assert.equal(versionAtLeast('2.10.0', '2.9.9'), true);
+  assert.equal(versionAtLeast(null, '1.0.0'), false);
+});
