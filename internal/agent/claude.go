@@ -144,7 +144,9 @@ var pluginNever = []string{".claude-plugin", ".mcp.json", ".lsp.json", "monitors
 // whatever has not been approved.
 func claudePlugin(p *Plan, pl Plugin) error {
 	entries, err := os.ReadDir(pl.Dir)
-	if err != nil {
+	if errors.Is(err, fs.ErrNotExist) { // --explain does not download
+		p.Notes = append(p.Notes, "Plugin "+pl.Name+" will be downloaded on the first start")
+	} else if err != nil {
 		return err
 	}
 	base := "plugins/" + pl.Name + "/"
