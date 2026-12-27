@@ -7,6 +7,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 
@@ -75,6 +76,13 @@ func (a *app) status() int {
 		}
 	}
 	a.printApps(true)
+	local := slices.ContainsFunc(s.Servers, func(it setup.Item) bool {
+		srv, ok := a.catalog.Server(it.Name)
+		return ok && srv.NPM != nil && !srv.NPM.OwnSandbox
+	})
+	if local && !mcprun.CanBlock() {
+		fmt.Fprintln(a.out, "\nLocal servers do not get your keys, but on this computer they can read your files, .ssh included."+blockHint())
+	}
 	code := 0
 	for _, it := range slices.Concat(s.Skills, s.Plugins) {
 		if sk, ok := a.folder(it.Name); !ok {
@@ -98,6 +106,13 @@ func (a *app) status() int {
 	return code
 }
 
+func blockHint() string {
+	if runtime.GOOS == "linux" {
+		return " Install bubblewrap to keep them out."
+	}
+	return ""
+}
+
 // folder finds the stored folder behind a skill or plugin name.
 func (a *app) folder(name string) (catalog.Skill, bool) {
 	if p, ok := a.catalog.Plugin(name); ok {
@@ -106,9 +121,13 @@ func (a *app) folder(name string) (catalog.Skill, bool) {
 	return a.catalog.Skill(name)
 }
 
-// update downloads whatever is missing or damaged. The versions themselves
-// come from the catalogue built into this copy of dxai.
+// update gets a newer dxai, then downloads whatever is missing or damaged. The
+// versions themselves come from the catalogue built into this copy of dxai.
 func (a *app) update() int {
+	code, handedOver := a.updateSelf()
+	if handedOver {
+		return code
+	}
 	_, untrusted, err := a.projectItems()
 	if err != nil {
 		return a.fail("%v", err)
@@ -136,13 +155,13 @@ func (a *app) update() int {
 	if len(skills)+len(servers) == 0 {
 		fmt.Fprintln(a.out, "Everything is in place.")
 		a.remindApplied()
-		return 0
+		return code
 	}
-	code := 0
+	ready := true
 	for what, err := range a.download(skills, servers) {
-		code = a.fail("%s: %v", what, err)
+		code, ready = a.fail("%s: %v", what, err), false
 	}
-	if code == 0 {
+	if ready {
 		fmt.Fprintln(a.out, "Everything is in place.")
 		a.remindApplied()
 	}

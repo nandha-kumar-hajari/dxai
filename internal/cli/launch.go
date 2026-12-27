@@ -76,6 +76,7 @@ func (a *app) launch(ag agent.Agent, args []string) int {
 		a.explain(ag, s, plan, untrusted)
 		return 0
 	}
+	a.noticeUpdate()
 	plan, err := a.build(ag, path, session)
 	if err != nil {
 		if len(untrusted) > 0 {

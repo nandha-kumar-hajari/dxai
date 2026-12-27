@@ -1,0 +1,46 @@
+name: Release
+
+# Pushing a tag such as v2.0.0 builds and signs a release and leaves it as a
+# draft. It reaches users only when the maintainer publishes the draft.
+on:
+  push:
+    tags: ['v[2-9]*']
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    environment: release # holds DXAI_SIGNING_KEY, and can ask for approval
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
+        with:
+          go-version-file: go.mod
+          cache: false
+      - run: go vet ./... && go test ./...
+      - name: Build
+        run: |
+          go run ./tools/release build "${GITHUB_REF_NAME#v}" dist
+          cp tools/install/install.sh tools/install/install.ps1 dist/
+      - name: Sign
+        env:
+          DXAI_SIGNING_KEY: ${{ secrets.DXAI_SIGNING_KEY }}
+        run: go run ./tools/release sign dist
+      - uses: actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be # v2
+        with:
+          subject-path: dist/*
+      - name: Draft the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          pre=""
+          case "$GITHUB_REF_NAME" in *-*) pre="--prerelease" ;; esac
+          gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --draft --verify-tag --generate-notes $pre

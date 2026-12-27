@@ -18,6 +18,7 @@ import (
 	"github.com/nandha-kumar-hajari/dxai/internal/catalog"
 	"github.com/nandha-kumar-hajari/dxai/internal/dirs"
 	"github.com/nandha-kumar-hajari/dxai/internal/proc"
+	"github.com/nandha-kumar-hajari/dxai/internal/release"
 	"github.com/nandha-kumar-hajari/dxai/internal/store"
 	"github.com/nandha-kumar-hajari/dxai/internal/trust"
 )
@@ -39,6 +40,7 @@ type app struct {
 	trust       trust.Store
 	hooks       trust.Hooks
 	applied     apply.Store
+	releases    release.Source
 	missed      int // chosen items that could not be used
 	agents      []agent.Agent
 	replace     func(path string, args, env []string) (int, error)
@@ -79,9 +81,10 @@ func newApp() (*app, error) {
 		interactive: os.Getenv("CI") == "" && term.IsTerminal(int(os.Stdin.Fd())) && term.IsTerminal(int(os.Stderr.Fd())),
 		dirs:        d, dir: dir, root: trust.ProjectRoot(dir), self: self,
 		catalog: c, store: store.New(d.Data), trust: trust.Store{Path: filepath.Join(d.State, "trust.json")},
-		hooks:   trust.Hooks{Path: filepath.Join(d.State, "hooks.json")},
-		applied: apply.Store{Path: filepath.Join(d.State, "applied.json"), Backups: filepath.Join(d.State, "backups")},
-		agents:  agent.All(), replace: proc.Replace,
+		hooks:    trust.Hooks{Path: filepath.Join(d.State, "hooks.json")},
+		applied:  apply.Store{Path: filepath.Join(d.State, "applied.json"), Backups: filepath.Join(d.State, "backups")},
+		releases: release.GitHub(),
+		agents:   agent.All(), replace: proc.Replace,
 	}, nil
 }
 
@@ -99,7 +102,7 @@ Your Setup
   dxai search WORDS  find skills, plugins and servers from verified publishers
   dxai add NAME      add a skill, plugin or server  (--project: for this project)
   dxai remove NAME   take one out                   (--project: for this project)
-  dxai update        download anything missing, and replace damaged copies
+  dxai update        get the newest dxai and catalogue, and repair damaged copies
 
 Apps that dxai cannot start with a Setup
   dxai apply APP     put your Setup into cursor, vscode, antigravity or devin
@@ -162,6 +165,8 @@ func (a *app) run(args []string) int {
 		return a.allow(rest)
 	case "trust":
 		return a.trustCommand(rest)
+	case "check-version": // started by dxai itself
+		return a.checkVersion(rest)
 	case "statusline":
 		return a.statusline(os.Stdin)
 	case "mcp":

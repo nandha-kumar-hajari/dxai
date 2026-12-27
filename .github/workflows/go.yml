@@ -21,5 +21,14 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
+      - name: Let bubblewrap work, as it does on most Linux desktops
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get install -y -q bubblewrap
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          echo DXAI_MUST_BLOCK=1 >> "$GITHUB_ENV"
       - run: go vet ./...
       - run: go test ./...
+      - name: Rehearse a release with a throwaway key
+        shell: bash
+        run: bash tools/install/rehearse.sh
