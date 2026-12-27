@@ -103,6 +103,7 @@ Your Setup
   dxai add NAME      add a skill, plugin or server  (--project: for this project)
   dxai remove NAME   take one out                   (--project: for this project)
   dxai update        get the newest dxai and catalogue, and repair damaged copies
+  dxai import        carry over your choices from the npm version, dxai 1.x
 
 Apps that dxai cannot start with a Setup
   dxai apply APP     put your Setup into cursor, vscode, antigravity or devin
@@ -157,6 +158,8 @@ func (a *app) run(args []string) int {
 		return a.change(rest, true)
 	case "remove", "rm":
 		return a.change(rest, false)
+	case "import":
+		return a.noArgs(rest, a.importOld)
 	case "apply":
 		return a.apply(rest)
 	case "undo":
