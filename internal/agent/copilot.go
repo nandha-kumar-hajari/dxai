@@ -33,7 +33,7 @@ func (Copilot) Plan(path string, s Session) (Plan, error) {
 	if err != nil {
 		return p, err
 	}
-	skills := allSkills(s)
+	skills := AllSkills(s)
 	if len(s.Untrusted) > 0 {
 		var state struct {
 			Trusted []string `json:"trustedFolders"`

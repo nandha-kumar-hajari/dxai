@@ -14,6 +14,7 @@ import (
 	"golang.org/x/term"
 
 	"github.com/nandha-kumar-hajari/dxai/internal/agent"
+	"github.com/nandha-kumar-hajari/dxai/internal/apply"
 	"github.com/nandha-kumar-hajari/dxai/internal/catalog"
 	"github.com/nandha-kumar-hajari/dxai/internal/dirs"
 	"github.com/nandha-kumar-hajari/dxai/internal/proc"
@@ -37,6 +38,8 @@ type app struct {
 	store       *store.Store
 	trust       trust.Store
 	hooks       trust.Hooks
+	applied     apply.Store
+	missed      int // chosen items that could not be used
 	agents      []agent.Agent
 	replace     func(path string, args, env []string) (int, error)
 }
@@ -76,13 +79,14 @@ func newApp() (*app, error) {
 		interactive: os.Getenv("CI") == "" && term.IsTerminal(int(os.Stdin.Fd())) && term.IsTerminal(int(os.Stderr.Fd())),
 		dirs:        d, dir: dir, root: trust.ProjectRoot(dir), self: self,
 		catalog: c, store: store.New(d.Data), trust: trust.Store{Path: filepath.Join(d.State, "trust.json")},
-		hooks:  trust.Hooks{Path: filepath.Join(d.State, "hooks.json")},
-		agents: agent.All(), replace: proc.Replace,
+		hooks:   trust.Hooks{Path: filepath.Join(d.State, "hooks.json")},
+		applied: apply.Store{Path: filepath.Join(d.State, "applied.json"), Backups: filepath.Join(d.State, "backups")},
+		agents:  agent.All(), replace: proc.Replace,
 	}, nil
 }
 
 const help = `dxai starts your coding agent with a safe, ready-made Setup.
-Your agent's own settings files are never changed.
+Starting an agent never changes that agent's own settings files.
 
 Start an agent
   dxai claude [anything you would pass to claude]
@@ -96,6 +100,11 @@ Your Setup
   dxai add NAME      add a skill, plugin or server  (--project: for this project)
   dxai remove NAME   take one out                   (--project: for this project)
   dxai update        download anything missing, and replace damaged copies
+
+Apps that dxai cannot start with a Setup
+  dxai apply APP     put your Setup into cursor, vscode, antigravity or devin
+                     (--explain: only show what would change)
+  dxai undo APP      take it out again
 
 Safety
   dxai audit         list everything your agents can load, and what to fix first
@@ -145,6 +154,10 @@ func (a *app) run(args []string) int {
 		return a.change(rest, true)
 	case "remove", "rm":
 		return a.change(rest, false)
+	case "apply":
+		return a.apply(rest)
+	case "undo":
+		return a.undo(rest)
 	case "allow":
 		return a.allow(rest)
 	case "trust":

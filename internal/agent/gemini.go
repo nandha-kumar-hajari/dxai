@@ -62,7 +62,7 @@ func (Gemini) Plan(path string, s Session) (Plan, error) {
 		p.Files["defaults.json"] = raw
 		p.Env = append(p.Env, layer+"="+filepath.Join(s.SessionDir, "defaults.json"))
 	}
-	if len(allSkills(s)) > 0 {
+	if len(AllSkills(s)) > 0 {
 		p.Limits = append(p.Limits, "Skills: Gemini CLI has no way to add skills for one session")
 	}
 	if s.Safety != "relaxed" {

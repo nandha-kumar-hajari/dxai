@@ -15,6 +15,10 @@ import (
 	"github.com/nandha-kumar-hajari/dxai/internal/store"
 )
 
+// NodeHint is a variable that says where Node.js is, for apps started from the
+// desktop: those often do not get the user's PATH.
+const NodeHint = "DXAI_NODE"
+
 // kept are the only environment variables a server gets. Everything else,
 // such as cloud keys and tokens, stays out.
 var kept = map[string]bool{
@@ -52,6 +56,9 @@ func Command(st *store.Store, srv catalog.Server) (path string, args []string, e
 		return "", nil, fmt.Errorf("not starting it: %w; run: dxai update", err)
 	}
 	node, err := exec.LookPath("node")
+	if hint := os.Getenv(NodeHint); err != nil && filepath.IsAbs(hint) {
+		node, err = exec.LookPath(hint)
+	}
 	if err != nil {
 		return "", nil, errors.New("needs Node.js, which is not installed: https://nodejs.org")
 	}

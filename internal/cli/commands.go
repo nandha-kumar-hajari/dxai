@@ -74,6 +74,7 @@ func (a *app) status() int {
 			fmt.Fprintf(a.out, "  %-8s not installed: %s\n", ag.ID(), ag.InstallHint())
 		}
 	}
+	a.printApps(true)
 	code := 0
 	for _, it := range slices.Concat(s.Skills, s.Plugins) {
 		if sk, ok := a.folder(it.Name); !ok {
@@ -134,6 +135,7 @@ func (a *app) update() int {
 	}
 	if len(skills)+len(servers) == 0 {
 		fmt.Fprintln(a.out, "Everything is in place.")
+		a.remindApplied()
 		return 0
 	}
 	code := 0
@@ -142,6 +144,7 @@ func (a *app) update() int {
 	}
 	if code == 0 {
 		fmt.Fprintln(a.out, "Everything is in place.")
+		a.remindApplied()
 	}
 	return code
 }
@@ -273,6 +276,9 @@ func (a *app) change(args []string, add bool) int {
 		fmt.Fprintf(a.out, "Added %s in %s.\n", list, path)
 	default:
 		fmt.Fprintf(a.out, "Removed %s in %s.\n", list, path)
+	}
+	if changed && !project {
+		defer a.remindApplied()
 	}
 	if !add {
 		after, err := a.merged(setupTrusted(untrusted))

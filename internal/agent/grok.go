@@ -68,7 +68,7 @@ func (Grok) Plan(path string, s Session) (Plan, error) {
 		p.Files["plugin/.mcp.json"] = raw
 		p.Args = append(p.Args, "--plugin-dir="+filepath.Join(s.SessionDir, "plugin"))
 	}
-	if skills := allSkills(s); len(skills) > 0 {
+	if skills := AllSkills(s); len(skills) > 0 {
 		if hasFlag(s.UserArgs, "--rules") {
 			p.Notes = append(p.Notes, "you passed your own --rules, so dxai's skills are not added")
 		} else {

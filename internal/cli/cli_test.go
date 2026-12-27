@@ -8,11 +8,13 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"testing"
 
 	"github.com/nandha-kumar-hajari/dxai/internal/agent"
+	"github.com/nandha-kumar-hajari/dxai/internal/apply"
 	"github.com/nandha-kumar-hajari/dxai/internal/catalog"
 	"github.com/nandha-kumar-hajari/dxai/internal/dirs"
 	"github.com/nandha-kumar-hajari/dxai/internal/store"
@@ -45,6 +47,7 @@ type trial struct {
 func newTrial(t *testing.T, answer string) trial {
 	home, root := t.TempDir(), t.TempDir()
 	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
 	c, err := catalog.Load()
 	if err != nil {
 		t.Fatal(err)
@@ -57,7 +60,7 @@ func newTrial(t *testing.T, answer string) trial {
 		store: &store.Store{Root: home + "/d", Fetch: func(context.Context, string, string) (io.ReadCloser, error) {
 			return nil, errors.New("offline")
 		}},
-		trust: trust.Store{Path: home + "/s/trust.json"}, hooks: trust.Hooks{Path: home + "/s/hooks.json"}, agents: []agent.Agent{fake{got: x.got}},
+		trust: trust.Store{Path: home + "/s/trust.json"}, hooks: trust.Hooks{Path: home + "/s/hooks.json"}, applied: apply.Store{Path: home + "/s/applied.json", Backups: home + "/s/backups"}, agents: []agent.Agent{fake{got: x.got}},
 		replace: func(_ string, args, _ []string) (int, error) { *x.started = args; return 7, nil },
 	}
 	return x
@@ -213,5 +216,43 @@ func TestHooksNeedApprovalForEachVersion(t *testing.T) {
 	}
 	if x.interactive = false; x.run([]string{"allow", "hookify"}) == 0 {
 		t.Error("approved without a person")
+	}
+}
+
+func TestApplyStopsWhenPartOfTheSetupIsMissing(t *testing.T) {
+	x := newTrial(t, "")
+	bin := t.TempDir()
+	name := "cursor"
+	if runtime.GOOS == "windows" {
+		name += ".exe"
+	}
+	if err := os.WriteFile(filepath.Join(bin, name), nil, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", bin)
+	home, _ := os.UserHomeDir()
+	file := filepath.Join(home, ".cursor", "mcp.json")
+	if code := x.run([]string{"apply", "cursor"}); code != 0 {
+		t.Fatalf("%s", x.err)
+	}
+	before, err := os.ReadFile(file)
+	if err != nil || !strings.Contains(string(before), "context7") {
+		t.Fatalf("%s %v", before, err)
+	}
+	x.run([]string{"add", "pdf"})
+	if !strings.Contains(x.out.String(), "dxai apply cursor") {
+		t.Error("no reminder to apply again")
+	}
+	if code := x.run([]string{"apply", "cursor"}); code == 0 { // the trial is offline
+		t.Error("went on without a skill")
+	}
+	if after, _ := os.ReadFile(file); string(after) != string(before) {
+		t.Errorf("%s", after)
+	}
+	if code := x.run([]string{"undo"}); code != 0 {
+		t.Errorf("%s", x.err)
+	}
+	if _, err := os.Stat(file); err == nil {
+		t.Error("the file is still there")
 	}
 }

@@ -103,7 +103,7 @@ func (OpenCode) Plan(path string, s Session) (Plan, error) {
 		return p, err
 	}
 	p.Env = append(p.Env, "OPENCODE_CONFIG_CONTENT="+string(raw))
-	if skills := allSkills(s); len(skills) > 0 {
+	if skills := AllSkills(s); len(skills) > 0 {
 		if os.Getenv("OPENCODE_CONFIG_DIR") != "" {
 			p.Notes = append(p.Notes, "your own OPENCODE_CONFIG_DIR is set, so dxai's skills are not added")
 		} else {

@@ -115,8 +115,9 @@ func linkSkills(p *Plan, skills []Skill) {
 	}
 }
 
-// allSkills returns every skill, for agents that take them one by one.
-func allSkills(s Session) []Skill {
+// AllSkills returns every skill, those inside plugins too, for programs that
+// take them one by one.
+func AllSkills(s Session) []Skill {
 	out := slices.Clone(s.Skills)
 	for _, pl := range s.Plugins {
 		for _, sk := range pl.Skills {

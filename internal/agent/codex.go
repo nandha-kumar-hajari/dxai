@@ -97,7 +97,7 @@ func (Codex) Plan(path string, s Session) (Plan, error) {
 			return p, err
 		}
 	}
-	if skills := allSkills(s); len(skills) > 0 {
+	if skills := AllSkills(s); len(skills) > 0 {
 		// Codex only finds skills in fixed folders, so point it at ours in words.
 		if err := set("developer_instructions", strings.TrimSpace(user.Instructions+"\n\n"+skillList(skills))); err != nil {
 			return p, err

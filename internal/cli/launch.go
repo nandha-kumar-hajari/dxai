@@ -322,6 +322,7 @@ func (a *app) serverArgs(id string) []string {
 }
 
 func (a *app) leftOut(kind, id string, err, downloadErr error) {
+	a.missed++
 	if downloadErr != nil {
 		err = downloadErr
 	}
