@@ -3,10 +3,6 @@ title: Install
 description: Get dxai on macOS, Linux or Windows, update it, and remove it again.
 ---
 
-:::note[Not released yet]
-Version 2 has no published release. The installers below work once 2.0.0 is out. Until then, [build it from source](#build-from-source).
-:::
-
 ## macOS and Linux
 
 ```bash
