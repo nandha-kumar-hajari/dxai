@@ -1,6 +1,6 @@
 ---
 title: Skills
-description: "14 agent skills across 3 categories. Auto-generated from src/registry/data/skills.json."
+description: "13 agent skills across 2 categories. Auto-generated from src/registry/data/skills.json."
 ---
 <!--
 AUTO-GENERATED — do not edit by hand.
@@ -30,12 +30,6 @@ Skills are installed into `.agents/skills/` (read natively by Codex, Cursor, Dev
 | `webapp-testing` | Web App Testing | Automated testing for web applications | [`anthropics/skills`](https://github.com/anthropics/skills) | `skills/webapp-testing` |
 | `claude-api` | Claude API | Build apps with the Claude API | [`anthropics/skills`](https://github.com/anthropics/skills) | `skills/claude-api` |
 | `web-artifacts-builder` | Web Artifacts Builder | Build interactive web artifacts | [`anthropics/skills`](https://github.com/anthropics/skills) | `skills/web-artifacts-builder` |
-
-## ▲ Vercel Labs
-
-| ID | Name | Description | Source repo | Path |
-| --- | --- | --- | --- | --- |
-| `find-skills` | Find Skills | Discover and install agent skills | [`vercel-labs/skills`](https://github.com/vercel-labs/skills) | `skills/find-skills` |
 
 ## 🌍 Community
 

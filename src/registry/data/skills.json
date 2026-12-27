@@ -5,10 +5,6 @@
       "label": "🔵 Anthropic Official"
     },
     {
-      "id": "vercel",
-      "label": "▲ Vercel Labs"
-    },
-    {
       "id": "community",
       "label": "🌍 Community"
     }
@@ -111,14 +107,6 @@
       "category": "anthropic",
       "repo": "anthropics/skills",
       "path": "skills/web-artifacts-builder"
-    },
-    {
-      "id": "find-skills",
-      "name": "Find Skills",
-      "description": "Discover and install agent skills",
-      "category": "vercel",
-      "repo": "vercel-labs/skills",
-      "path": "skills/find-skills"
     },
     {
       "id": "better-auth",
