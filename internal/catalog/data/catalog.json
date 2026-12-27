@@ -1,0 +1,356 @@
+{
+  "version": 1,
+  "publishers": [
+    {
+      "id": "anthropic",
+      "name": "Anthropic",
+      "evidence": "https://code.claude.com/docs/en/skills"
+    },
+    {
+      "id": "microsoft",
+      "name": "Microsoft",
+      "evidence": "https://playwright.dev"
+    },
+    {
+      "id": "context7",
+      "name": "Upstash",
+      "evidence": "https://context7.com"
+    },
+    {
+      "id": "github",
+      "name": "GitHub",
+      "evidence": "https://docs.github.com"
+    },
+    {
+      "id": "gitlab",
+      "name": "GitLab",
+      "evidence": "https://docs.gitlab.com"
+    },
+    {
+      "id": "figma",
+      "name": "Figma",
+      "evidence": "https://developers.figma.com"
+    },
+    {
+      "id": "linear",
+      "name": "Linear",
+      "evidence": "https://linear.app/docs/mcp"
+    },
+    {
+      "id": "notion",
+      "name": "Notion",
+      "evidence": "https://developers.notion.com"
+    },
+    {
+      "id": "supabase",
+      "name": "Supabase",
+      "evidence": "https://supabase.com/docs"
+    },
+    {
+      "id": "neon",
+      "name": "Neon",
+      "evidence": "https://neon.tech/docs"
+    },
+    {
+      "id": "vercel",
+      "name": "Vercel",
+      "evidence": "https://vercel.com/docs/mcp"
+    },
+    {
+      "id": "cloudflare",
+      "name": "Cloudflare",
+      "evidence": "https://developers.cloudflare.com"
+    }
+  ],
+  "skills": [
+    {
+      "id": "frontend-design",
+      "description": "Guidance for distinctive, intentional visual design when building new UI or reshaping an existing one",
+      "publisher": "anthropic",
+      "repo": "anthropics/skills",
+      "path": "skills/frontend-design",
+      "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+      "digest": "1a0f6af92c07053de4cbce72a33ae787bc51d4cd4b73e3733c29994478c0321f",
+      "files": 2
+    },
+    {
+      "id": "webapp-testing",
+      "description": "Toolkit for interacting with and testing local web applications using Playwright",
+      "publisher": "anthropic",
+      "repo": "anthropics/skills",
+      "path": "skills/webapp-testing",
+      "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+      "digest": "9c3f3be6d06d0da80042b0605a5a983115c5e6b34ff499faf179b192325cbd8f",
+      "files": 6,
+      "scripts": [
+        "examples/console_logging.py",
+        "examples/element_discovery.py",
+        "examples/static_html_automation.py",
+        "scripts/with_server.py"
+      ]
+    },
+    {
+      "id": "docx",
+      "description": "Use this skill whenever the user wants to create, read, edit, or manipulate Word documents (.docx files) or Word templates (.dotx files)",
+      "publisher": "anthropic",
+      "repo": "anthropics/skills",
+      "path": "skills/docx",
+      "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+      "digest": "62985cca443279e19d87fb1dc4489c8196d3a6381a6d287a58698c6605f09bff",
+      "files": 61,
+      "scripts": [
+        "scripts/__init__.py",
+        "scripts/accept_changes.py",
+        "scripts/comment.py",
+        "scripts/merge_runs.py",
+        "scripts/office/helpers/__init__.py",
+        "scripts/office/helpers/pptx_chart.py",
+        "scripts/office/helpers/pptx_slide.py",
+        "scripts/office/helpers/pptx_theme.py",
+        "scripts/office/soffice.py",
+        "scripts/office/validate.py",
+        "scripts/office/validators/__init__.py",
+        "scripts/office/validators/base.py",
+        "scripts/office/validators/docx.py",
+        "scripts/office/validators/pptx.py",
+        "scripts/office/validators/redlining.py"
+      ]
+    },
+    {
+      "id": "pdf",
+      "description": "Use this skill whenever the user wants to do anything with PDF files",
+      "publisher": "anthropic",
+      "repo": "anthropics/skills",
+      "path": "skills/pdf",
+      "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+      "digest": "d2bdd4f4129d1b27cf1f8ea24bcc9b00a7809f075d58419c3493a0d42fcfc5d0",
+      "files": 12,
+      "scripts": [
+        "scripts/check_bounding_boxes.py",
+        "scripts/check_fillable_fields.py",
+        "scripts/convert_pdf_to_images.py",
+        "scripts/create_validation_image.py",
+        "scripts/extract_form_field_info.py",
+        "scripts/extract_form_structure.py",
+        "scripts/fill_fillable_fields.py",
+        "scripts/fill_pdf_form_with_annotations.py"
+      ]
+    },
+    {
+      "id": "pptx",
+      "description": "Use this skill any time a .pptx or .potx file is involved in any way — as input, output, or both",
+      "publisher": "anthropic",
+      "repo": "anthropics/skills",
+      "path": "skills/pptx",
+      "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+      "digest": "853a43a80d8437d511987f8532b7773f4389104f22517984d9f583f1cf97bad0",
+      "files": 58,
+      "scripts": [
+        "scripts/__init__.py",
+        "scripts/add_slide.py",
+        "scripts/apply_theme.js",
+        "scripts/clean.py",
+        "scripts/office/helpers/__init__.py",
+        "scripts/office/helpers/pptx_chart.py",
+        "scripts/office/helpers/pptx_slide.py",
+        "scripts/office/helpers/pptx_theme.py",
+        "scripts/office/soffice.py",
+        "scripts/office/validate.py",
+        "scripts/office/validators/__init__.py",
+        "scripts/office/validators/base.py",
+        "scripts/office/validators/docx.py",
+        "scripts/office/validators/pptx.py",
+        "scripts/office/validators/redlining.py",
+        "scripts/slide_text.py",
+        "scripts/thumbnail.py"
+      ]
+    },
+    {
+      "id": "xlsx",
+      "description": "Use this skill any time a spreadsheet file is the primary input or output",
+      "publisher": "anthropic",
+      "repo": "anthropics/skills",
+      "path": "skills/xlsx",
+      "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+      "digest": "e3c4a24afb579985babd544c253a8b033e5251388419317f7f638687b322a635",
+      "files": 53,
+      "scripts": [
+        "scripts/office/helpers/__init__.py",
+        "scripts/office/helpers/pptx_chart.py",
+        "scripts/office/helpers/pptx_slide.py",
+        "scripts/office/helpers/pptx_theme.py",
+        "scripts/office/soffice.py",
+        "scripts/office/validate.py",
+        "scripts/office/validators/__init__.py",
+        "scripts/office/validators/base.py",
+        "scripts/office/validators/docx.py",
+        "scripts/office/validators/pptx.py",
+        "scripts/office/validators/redlining.py",
+        "scripts/recalc.py"
+      ]
+    },
+    {
+      "id": "mcp-builder",
+      "description": "Guide for creating high-quality MCP (Model Context Protocol) servers that enable LLMs to interact with external services through well-des..",
+      "publisher": "anthropic",
+      "repo": "anthropics/skills",
+      "path": "skills/mcp-builder",
+      "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+      "digest": "81cb8af6b21fb4de37db4c502ac915f3b057ffad9ce8286a7ef1a39c406ad38f",
+      "files": 11,
+      "scripts": [
+        "scripts/connections.py",
+        "scripts/evaluation.py"
+      ]
+    },
+    {
+      "id": "skill-creator",
+      "description": "Create new skills, modify and improve existing skills, and measure skill performance",
+      "publisher": "anthropic",
+      "repo": "anthropics/skills",
+      "path": "skills/skill-creator",
+      "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+      "digest": "e7826037d6647575bb3d659f787ab41f39218f82c8d39de74058c77008bd9dda",
+      "files": 18,
+      "scripts": [
+        "eval-viewer/generate_review.py",
+        "scripts/__init__.py",
+        "scripts/aggregate_benchmark.py",
+        "scripts/generate_report.py",
+        "scripts/improve_description.py",
+        "scripts/package_skill.py",
+        "scripts/quick_validate.py",
+        "scripts/run_eval.py",
+        "scripts/run_loop.py",
+        "scripts/utils.py"
+      ]
+    },
+    {
+      "id": "claude-api",
+      "description": "|-",
+      "publisher": "anthropic",
+      "repo": "anthropics/skills",
+      "path": "skills/claude-api",
+      "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+      "digest": "a1aec0eb1c0a561154f1af44305662922d73e00e10bd58739e5f9631d77919af",
+      "files": 117,
+      "scripts": [
+        "shared/evals/report/build-report-lite.mjs",
+        "shared/evals/report/runner-scaffold.mjs",
+        "shared/latency-optimization/latency_probe.py",
+        "shared/preserved-thinking-migration/drop_block_probe.py",
+        "shared/preserved-thinking-migration/prefix_diff.py"
+      ]
+    },
+    {
+      "id": "web-artifacts-builder",
+      "description": "Suite of tools for creating elaborate, multi-component claude.ai HTML artifacts using modern frontend web technologies (React, Tailwind C..",
+      "publisher": "anthropic",
+      "repo": "anthropics/skills",
+      "path": "skills/web-artifacts-builder",
+      "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+      "digest": "5371de878ace409718a3238eedf9c58cedaa6fb5d58eefe4b705eea871ab3707",
+      "files": 5,
+      "scripts": [
+        "scripts/bundle-artifact.sh",
+        "scripts/init-artifact.sh"
+      ]
+    },
+    {
+      "id": "algorithmic-art",
+      "description": "Creating algorithmic art using p5.js with seeded randomness and interactive parameter exploration",
+      "publisher": "anthropic",
+      "repo": "anthropics/skills",
+      "path": "skills/algorithmic-art",
+      "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+      "digest": "d9374a61e9b8adb8049aee4d22e373429f85715d373d3dc1ba2f26e82afa2073",
+      "files": 4,
+      "scripts": [
+        "templates/generator_template.js"
+      ]
+    },
+    {
+      "id": "canvas-design",
+      "description": "Create beautiful visual art in .png and .pdf documents using design philosophy",
+      "publisher": "anthropic",
+      "repo": "anthropics/skills",
+      "path": "skills/canvas-design",
+      "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+      "digest": "31aee57ee0b7916157b5fde82187476a1ba0c43fa72e57d3d969372a15d9d164",
+      "files": 83
+    }
+  ],
+  "servers": [
+    {
+      "id": "context7",
+      "description": "Up-to-date documentation for libraries",
+      "publisher": "context7",
+      "url": "https://mcp.context7.com/mcp"
+    },
+    {
+      "id": "github",
+      "description": "Repositories, issues and pull requests",
+      "publisher": "github",
+      "url": "https://api.githubcopilot.com/mcp/"
+    },
+    {
+      "id": "gitlab",
+      "description": "Projects, issues and merge requests",
+      "publisher": "gitlab",
+      "url": "https://gitlab.com/api/v4/mcp"
+    },
+    {
+      "id": "figma",
+      "description": "Read designs from Figma",
+      "publisher": "figma",
+      "url": "https://mcp.figma.com/mcp"
+    },
+    {
+      "id": "linear",
+      "description": "Issues and projects in Linear",
+      "publisher": "linear",
+      "url": "https://mcp.linear.app/mcp"
+    },
+    {
+      "id": "notion",
+      "description": "Pages and databases in Notion",
+      "publisher": "notion",
+      "url": "https://mcp.notion.com/mcp"
+    },
+    {
+      "id": "supabase",
+      "description": "Supabase projects and databases",
+      "publisher": "supabase",
+      "url": "https://mcp.supabase.com/mcp"
+    },
+    {
+      "id": "neon",
+      "description": "Neon Postgres databases",
+      "publisher": "neon",
+      "url": "https://mcp.neon.tech/mcp"
+    },
+    {
+      "id": "vercel",
+      "description": "Vercel projects and deployments",
+      "publisher": "vercel",
+      "url": "https://mcp.vercel.com"
+    },
+    {
+      "id": "cloudflare",
+      "description": "Cloudflare Workers, storage and settings",
+      "publisher": "cloudflare",
+      "url": "https://bindings.mcp.cloudflare.com/mcp"
+    },
+    {
+      "id": "playwright",
+      "description": "Control a real browser for testing",
+      "publisher": "microsoft",
+      "npm": {
+        "package": "@playwright/mcp",
+        "version": "0.0.88",
+        "entry": "cli.js",
+        "ownSandbox": true
+      }
+    }
+  ]
+}

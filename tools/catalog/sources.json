@@ -1,0 +1,30 @@
+{
+  "publishers": [
+    { "id": "anthropic", "name": "Anthropic", "evidence": "https://code.claude.com/docs/en/skills", "repo": "anthropics/skills",
+      "skills": ["skills/frontend-design", "skills/webapp-testing", "skills/docx", "skills/pdf", "skills/pptx", "skills/xlsx", "skills/mcp-builder", "skills/skill-creator", "skills/claude-api", "skills/web-artifacts-builder", "skills/algorithmic-art", "skills/canvas-design"] },
+    { "id": "microsoft", "name": "Microsoft", "evidence": "https://playwright.dev" },
+    { "id": "context7", "name": "Upstash", "evidence": "https://context7.com" },
+    { "id": "github", "name": "GitHub", "evidence": "https://docs.github.com" },
+    { "id": "gitlab", "name": "GitLab", "evidence": "https://docs.gitlab.com" },
+    { "id": "figma", "name": "Figma", "evidence": "https://developers.figma.com" },
+    { "id": "linear", "name": "Linear", "evidence": "https://linear.app/docs/mcp" },
+    { "id": "notion", "name": "Notion", "evidence": "https://developers.notion.com" },
+    { "id": "supabase", "name": "Supabase", "evidence": "https://supabase.com/docs" },
+    { "id": "neon", "name": "Neon", "evidence": "https://neon.tech/docs" },
+    { "id": "vercel", "name": "Vercel", "evidence": "https://vercel.com/docs/mcp" },
+    { "id": "cloudflare", "name": "Cloudflare", "evidence": "https://developers.cloudflare.com" }
+  ],
+  "servers": [
+    { "id": "context7", "publisher": "context7", "description": "Up-to-date documentation for libraries", "url": "https://mcp.context7.com/mcp" },
+    { "id": "github", "publisher": "github", "description": "Repositories, issues and pull requests", "url": "https://api.githubcopilot.com/mcp/" },
+    { "id": "gitlab", "publisher": "gitlab", "description": "Projects, issues and merge requests", "url": "https://gitlab.com/api/v4/mcp" },
+    { "id": "figma", "publisher": "figma", "description": "Read designs from Figma", "url": "https://mcp.figma.com/mcp" },
+    { "id": "linear", "publisher": "linear", "description": "Issues and projects in Linear", "url": "https://mcp.linear.app/mcp" },
+    { "id": "notion", "publisher": "notion", "description": "Pages and databases in Notion", "url": "https://mcp.notion.com/mcp" },
+    { "id": "supabase", "publisher": "supabase", "description": "Supabase projects and databases", "url": "https://mcp.supabase.com/mcp" },
+    { "id": "neon", "publisher": "neon", "description": "Neon Postgres databases", "url": "https://mcp.neon.tech/mcp" },
+    { "id": "vercel", "publisher": "vercel", "description": "Vercel projects and deployments", "url": "https://mcp.vercel.com" },
+    { "id": "cloudflare", "publisher": "cloudflare", "description": "Cloudflare Workers, storage and settings", "url": "https://bindings.mcp.cloudflare.com/mcp" },
+    { "id": "playwright", "publisher": "microsoft", "description": "Control a real browser for testing", "npm": { "package": "@playwright/mcp", "ownSandbox": true } }
+  ]
+}
