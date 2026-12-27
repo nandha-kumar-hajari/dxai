@@ -21,12 +21,14 @@ function escapeRegExp(s) {
 // Resolve a user-provided path: expand ~ and $HOME, and anchor a relative path
 // (`.`, `./data`) to the current project so an MCP server that is later spawned
 // from some other working directory still gets the directory the user meant.
-export function resolveInputPath(value, { home = HOME, cwd = process.cwd() } = {}) {
+export function resolveInputPath(value, { home = HOME, cwd = process.cwd(), pathApi = path } = {}) {
   if (typeof value !== 'string') return value;
+  // `\` separates paths only on Windows; elsewhere it is a legal filename character.
+  const startsWithDir = (s, dir) => s.startsWith(`${dir}/`) || s.startsWith(`${dir}${pathApi.sep}`);
   let v = value.trim();
-  if (v === '~' || v.startsWith('~/')) v = path.join(home, v.slice(1));
+  if (v === '~' || startsWithDir(v, '~')) v = pathApi.join(home, v.slice(1));
   v = v.replace(/\$HOME\b/g, home);
-  if (v === '.' || v.startsWith('./') || v.startsWith('../')) v = path.resolve(cwd, v);
+  if (v === '.' || startsWithDir(v, '.') || startsWithDir(v, '..')) v = pathApi.resolve(cwd, v);
   return v;
 }
 

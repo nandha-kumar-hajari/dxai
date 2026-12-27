@@ -25,6 +25,18 @@ test('resolveInputPath anchors relative paths to the project and expands ~', () 
   assert.equal(resolveInputPath('/abs', { home, cwd }), '/abs');
 });
 
+test('resolveInputPath accepts backslash paths on Windows only', () => {
+  const win = { home: 'C:\\Users\\u', cwd: 'D:\\work\\app', pathApi: path.win32 };
+  assert.equal(resolveInputPath('~\\x', win), 'C:\\Users\\u\\x');
+  assert.equal(resolveInputPath('~/x', win), 'C:\\Users\\u\\x');
+  assert.equal(resolveInputPath('.\\data', win), 'D:\\work\\app\\data');
+  assert.equal(resolveInputPath('..\\data', win), 'D:\\work\\data');
+  assert.equal(resolveInputPath('C:\\abs', win), 'C:\\abs');
+
+  const posix = { home: '/home/u', cwd: '/work/app', pathApi: path.posix };
+  assert.equal(resolveInputPath('.\\data', posix), '.\\data');
+});
+
 test('rollback candidates include the project-level MCP files', () => {
   const cwd = '/work/app';
   const originals = candidateOriginals('/home/u', cwd);
