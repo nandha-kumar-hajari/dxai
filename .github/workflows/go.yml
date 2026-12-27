@@ -9,6 +9,11 @@ on:
 permissions:
   contents: read
 
+# A newer push makes the older run pointless.
+concurrency:
+  group: go-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   test:
     strategy:
