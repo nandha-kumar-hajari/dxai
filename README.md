@@ -14,7 +14,7 @@ dxai claude
 
 It is one small program for macOS, Linux and Windows. It needs no account and sends no usage data.
 
-> **Status:** version 2 is being finished on this branch and has no published release yet. To try it, [build it from source](#build-from-source). The older npm version, `dxai-cli` 1.x, is retired; its documentation is still at <https://dxai.dev>.
+> **Status:** version 2 is being finished on this branch and has no published release yet. To try it, [build it from source](#build-from-source). The older npm version, `dxai-cli` 1.x, is retired; its documentation is still at <https://dxai.dev>. The pages for version 2 are in [docs/src/content/docs/start](docs/src/content/docs/start).
 
 ## Install
 
@@ -32,15 +32,29 @@ irm https://github.com/nandha-kumar-hajari/dxai/releases/latest/download/install
 
 ### Build from source
 
-You need [Go](https://go.dev/dl/) 1.27 or newer.
+You need [Go](https://go.dev/dl/) 1.27 or newer. Local servers such as Playwright also need Node.js.
 
 ```bash
 git clone --branch next https://github.com/nandha-kumar-hajari/dxai
 cd dxai
+mkdir -p ~/.local/bin
 go build -o ~/.local/bin/dxai ./cmd/dxai
+dxai version                   # prints: dxai dev
 ```
 
-Local servers such as Playwright also need Node.js.
+If the terminal says `command not found`, add `~/.local/bin` to your PATH.
+
+### Try it in dev mode
+
+To test without installing, and without touching your real editor settings:
+
+```bash
+tools/dev/dxai claude --explain    # builds this checkout and runs it in a trial folder
+tools/dev/dxai claude
+tools/dev/dxai reset               # empty the trial folder
+```
+
+[CONTRIBUTING.md](CONTRIBUTING.md#dev-mode) explains dev mode, a ten-minute walk through every feature, and the automatic tests.
 
 ## Use it
 
@@ -144,7 +158,7 @@ npx dxai-cli@1.1.0 cleanup system    # take the old entries out of your agents' 
 
 ## Contributing
 
-`go test ./...` runs the tests. [AGENTS.md](AGENTS.md) explains the code and its rules.
+[CONTRIBUTING.md](CONTRIBUTING.md) has the setup, dev mode and tests. [AGENTS.md](AGENTS.md) explains the code and its rules.
 
 ## License
 

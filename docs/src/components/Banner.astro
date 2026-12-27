@@ -1,0 +1,29 @@
+---
+// Marks every page about the retired npm version, generated ones included.
+import Default from '@astrojs/starlight/components/Banner.astro';
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const retired = /^(guide|reference|registry|internals)(\/|$)/.test(Astro.locals.starlightRoute.id);
+---
+
+{
+  retired ? (
+    <p class="dx-retired" data-pagefind-ignore>
+      This page is about dxai-cli 1.x, the retired npm version. <a href={`${base}/start/install/`}>Go to the current dxai</a>
+    </p>
+  ) : (
+    <Default />
+  )
+}
+
+<style>
+  .dx-retired {
+    margin: 0;
+    padding: 0.65rem var(--sl-nav-pad-x);
+    background: var(--dx-well);
+    border-bottom: 1px solid var(--dx-hairline-strong);
+    color: var(--dx-ink);
+    font-size: 0.9rem;
+    text-align: center;
+  }
+</style>

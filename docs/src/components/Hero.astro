@@ -1,22 +1,19 @@
 ---
 // Landing hero, structured like the top of a man page: NAME line as the
-// headline, SYNOPSIS as a copyable command, and the fan-out diagram — one
-// `dxai-cli init` making a repo AI-agent-ready — as the signature.
+// headline, SYNOPSIS as a copyable command, and what one start brings together
+// as the signature.
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
-const getStartedHref = `${base}/guide/getting-started/`;
+const getStartedHref = `${base}/start/install/`;
 const githubHref = 'https://github.com/nandha-kumar-hajari/dxai';
 
-// Each agent gets configured and ticked in sequence. Files are the real ones
-// project mode writes per agent — nothing invented.
-const fanout = [
-  { agent: 'Cursor', files: 'AGENTS.md · .cursor/skills · mcp.json' },
-  { agent: 'Claude Code', files: 'CLAUDE.md' },
-  { agent: 'VS Code', files: '.vscode/mcp.json' },
-  { agent: 'Codex CLI', files: 'AGENTS.md' },
-  { agent: 'Gemini CLI', files: 'GEMINI.md · .gemini/settings.json' },
-  { agent: 'Windsurf', files: 'AGENTS.md' },
-  { agent: 'Antigravity', files: 'AGENTS.md' },
-  { agent: 'shared', files: '.editorconfig · .gitattributes' },
+// The parts of one start, in the order dxai handles them.
+const steps = [
+  { part: 'project', what: 'its hooks wait for your yes' },
+  { part: 'skills', what: 'pdf · webapp-testing' },
+  { part: 'plugins', what: 'feature-dev' },
+  { part: 'servers', what: 'context7 · playwright' },
+  { part: 'copies', what: 'match their fingerprints' },
+  { part: 'safety', what: 'standard · ~/.ssh and ~/.aws off limits' },
 ];
 ---
 
@@ -26,48 +23,46 @@ const fanout = [
       <p class="dx-hero-eyebrow" aria-hidden="true">
         <span>User Commands</span>
         <span class="dx-hero-eyebrow-rule"></span>
-        <span>dxai-cli(1)</span>
+        <span>dxai(1)</span>
       </p>
       <h1 id="dx-hero-title" class="dx-hero-title">
-        <strong>dxai</strong><span class="dx-hero-dash"> — </span>make your repo ready for every AI coding agent
+        <strong>dxai</strong><span class="dx-hero-dash"> — </span>start any coding agent with a safe, ready-made setup
       </h1>
       <p class="dx-hero-lede">
-        One command detects your stack and writes the files every agent reads —
-        AGENTS.md, Cursor commands, project MCP configs — for Cursor,
-        Claude&nbsp;Code, VS&nbsp;Code, Codex, Gemini, Windsurf, and Antigravity.
-        Merged, never overwritten. Snapshotted before every edit, tracked, reversible.
+        dxai starts the agent you already use with skills, plugins and servers
+        from verified publishers, and with safety settings on. It lasts for that
+        session. Your agent's own settings files stay as they are.
       </p>
 
       <div class="dx-hero-synopsis">
-        <code class="dx-hero-cmd"><span class="dx-prompt">$</span> npx dxai-cli init</code>
-        <button type="button" class="dx-hero-copy" data-copy="npx dxai-cli init" aria-label="Copy npx dxai-cli init">
+        <code class="dx-hero-cmd"><span class="dx-prompt">$</span> dxai claude</code>
+        <button type="button" class="dx-hero-copy" data-copy="dxai claude" aria-label="Copy dxai claude">
           copy
         </button>
       </div>
 
       <div class="dx-hero-ctas">
-        <a class="dx-btn dx-btn--primary" href={getStartedHref}>Get started</a>
+        <a class="dx-btn dx-btn--primary" href={getStartedHref}>Install</a>
         <a class="dx-btn dx-btn--quiet" href={githubHref} rel="noopener" target="_blank">
           GitHub&nbsp;<span aria-hidden="true">↗</span>
         </a>
-        <span class="dx-hero-fine">Node 20+ · MIT · no install needed</span>
+        <span class="dx-hero-fine">macOS, Linux, Windows · MIT · no account</span>
       </div>
     </header>
 
-    <figure class="dx-fan" aria-label="dxai-cli init detects the stack, then configures and ticks off each agent in turn">
-      <figcaption class="dx-fan-caption">run it inside any repo</figcaption>
+    <figure class="dx-fan" aria-label="dxai claude checks the project, gathers your setup, verifies it, and starts Claude Code">
+      <figcaption class="dx-fan-caption">what one start does</figcaption>
       <div class="dx-fan-body">
-        <span class="dx-fan-line dx-fan-cmd"><span class="dx-prompt">$</span>&nbsp;<span class="dx-fan-typed">npx dxai-cli init</span><span class="dx-fan-caret" aria-hidden="true">▍</span></span>
-        <span class="dx-fan-line dx-fan-det" style="--i:0"><span class="dx-fan-note">› detected: react + node · npm · vitest · github-actions</span></span>
-        {fanout.map((f, i) => (
-          <span class="dx-fan-line dx-fan-row" style={`--i:${i + 1}`}>
-            <span class="dx-fan-tree">{i === fanout.length - 1 ? '└─▸' : '├─▸'}</span>
-            <span class="dx-fan-agent">{f.agent}</span>
-            <span class="dx-fan-files">{f.files}</span>
+        <span class="dx-fan-line dx-fan-cmd"><span class="dx-prompt">$</span>&nbsp;<span class="dx-fan-typed">dxai claude</span><span class="dx-fan-caret" aria-hidden="true">▍</span></span>
+        {steps.map((f, i) => (
+          <span class="dx-fan-line dx-fan-row" style={`--i:${i}`}>
+            <span class="dx-fan-tree">{i === steps.length - 1 ? '└─▸' : '├─▸'}</span>
+            <span class="dx-fan-agent">{f.part}</span>
+            <span class="dx-fan-files">{f.what}</span>
             <span class="dx-fan-state" aria-hidden="true"><span class="dx-fan-wait">…</span><span class="dx-fan-tick">✓</span></span>
           </span>
         ))}
-        <span class="dx-fan-line dx-fan-ok" style={`--i:${fanout.length + 1}`}><span class="dx-ok">✓</span>&nbsp;repo ready · nothing overwritten · manifest recorded</span>
+        <span class="dx-fan-line dx-fan-ok" style={`--i:${steps.length}`}><span class="dx-ok">✓</span>&nbsp;Claude Code starts · ~/.claude unchanged</span>
       </div>
     </figure>
   </div>
@@ -298,12 +293,6 @@ const fanout = [
     margin-bottom: 0.1rem;
   }
 
-  .dx-fan-det {
-    margin-bottom: 0.4rem;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
 
   /* Agent rows: tree glyph · name · files · state — ticks align in a column,
    * the files column truncates instead of overflowing on narrow screens. */
@@ -381,11 +370,10 @@ const fanout = [
 
   /*
    * Orchestrated once-per-load sequence, motion permitting:
-   *   0.4s–1.15s  `npx dxai-cli init` types itself (17 steps), caret blinking
-   *   1.25s       stack detection line appears
-   *   1.5s→       agents appear one every 230ms, each pending "…"
+   *   0.4s–1.15s  `dxai claude` types itself (11 steps), caret blinking
+   *   1.25s→      parts appear one every 230ms, each pending "…"
    *   +340ms      …then its ✓ ticks in — a cascade of completions
-   *   ~3.7s       the ✓ summary lands
+   *   ~3.2s       the ✓ summary lands
    * Reduced motion gets the final static state immediately.
    */
   @media (prefers-reduced-motion: no-preference) {
@@ -394,8 +382,8 @@ const fanout = [
       overflow: hidden;
       white-space: nowrap;
       vertical-align: bottom;
-      width: 17ch;
-      animation: dx-fan-type 0.75s steps(17, end) 400ms both;
+      width: 11ch;
+      animation: dx-fan-type 0.75s steps(11, end) 400ms both;
     }
 
     .dx-fan-caret {
@@ -423,12 +411,12 @@ const fanout = [
     }
 
     .dx-fan-line.dx-fan-ok {
-      animation-delay: 3700ms;
+      animation-delay: 3200ms;
     }
 
     @keyframes dx-fan-type {
       from { width: 0; }
-      to { width: 17ch; }
+      to { width: 11ch; }
     }
     @keyframes dx-fan-caret-blink {
       0%, 50% { opacity: 1; }

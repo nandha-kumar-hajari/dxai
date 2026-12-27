@@ -1,36 +1,36 @@
 ---
-// The contract dxai keeps with your config files. Four terse lines,
-// terminal-style status markers — the only place color carries meaning.
+// What dxai keeps to, and its limit. Four terse lines, terminal-style status
+// markers — the only place color carries meaning.
 const guarantees = [
   {
     mark: '✓',
     kind: 'ok',
-    term: 'idempotent',
-    body: 'merges into existing configs; refuses to touch a JSON file it can’t parse',
+    term: 'verified',
+    body: 'items come from publishers’ own repositories, at a fixed version, after a 7-day wait',
   },
   {
     mark: '↩',
     kind: 'ok',
-    term: 'reversible',
-    body: 'every MCP config edit snapshotted as <file>.bak.<ts> first; cleanup removes only what dxai recorded',
-  },
-  {
-    mark: '!',
-    kind: 'warn',
-    term: 'honest',
-    body: 'partial failures exit non-zero; --json output everywhere',
+    term: 'temporary',
+    body: 'a setup lasts one session; the agent’s own settings files are not changed',
   },
   {
     mark: '✗',
     kind: 'err',
-    term: 'paranoid',
-    body: 'remote catalog data is allowlisted and shell-escaped before it can execute anything',
+    term: 'closed',
+    body: 'altered copies, untrusted projects and plugin hooks stay out until you decide',
+  },
+  {
+    mark: '!',
+    kind: 'warn',
+    term: 'limited',
+    body: 'no check finds every hidden instruction; the safety page says what dxai cannot do',
   },
 ];
 ---
 
 <section class="dx-section" aria-labelledby="dx-guarantees-title">
-  <h2 id="dx-guarantees-title" class="dx-mansec">Guarantees</h2>
+  <h2 id="dx-guarantees-title" class="dx-mansec">Safety</h2>
 
   <ul class="dx-guar-list">
     {guarantees.map((g) => (

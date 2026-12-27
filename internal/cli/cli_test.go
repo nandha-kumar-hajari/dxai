@@ -8,6 +8,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"regexp"
 	"runtime"
 	"slices"
 	"strings"
@@ -256,4 +257,36 @@ func TestApplyStopsWhenPartOfTheSetupIsMissing(t *testing.T) {
 	if _, err := os.Stat(file); err == nil {
 		t.Error("the file is still there")
 	}
+}
+
+func TestDocsNameEveryCommand(t *testing.T) {
+	page, err := os.ReadFile("../../docs/src/content/docs/start/commands.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	found := regexp.MustCompile(`(?m)^  (dxai [a-z]+)`).FindAllStringSubmatch(help, -1)
+	if len(found) < 12 {
+		t.Fatalf("only %d commands in the help", len(found))
+	}
+	for _, m := range found {
+		if m[1] != "dxai codex" && !strings.Contains(string(page), "`"+m[1]) {
+			t.Errorf("commands.md does not mention %q", m[1])
+		}
+	}
+}
+
+func TestExplainWorksBeforeAPluginIsDownloaded(t *testing.T) {
+	x := newTrial(t, "")
+	x.agents = []agent.Agent{explained{fake{got: x.got}}}
+	x.run([]string{"add", "hookify"})
+	if code := x.run([]string{"fake", "--explain"}); code != 0 || !strings.Contains(x.out.String(), "hookify will be downloaded") {
+		t.Errorf("code %d: %s%s", code, x.out, x.err)
+	}
+}
+
+// explained is the fake agent with Claude's real plan.
+type explained struct{ fake }
+
+func (explained) Plan(path string, s agent.Session) (agent.Plan, error) {
+	return agent.Claude{}.Plan(path, s)
 }

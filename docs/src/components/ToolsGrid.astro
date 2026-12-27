@@ -1,18 +1,20 @@
 ---
 import { Icon } from 'astro-icon/components';
 
-// Supported agents as a quiet index: logo, name, and the real config
-// destination dxai writes for each. Hairline rows, no cards.
-// Codex maps to `simple-icons:openai` (Codex is OpenAI's product); Antigravity
-// isn't in Simple Icons yet, so the generic Google mark + label disambiguates.
+// Supported agents as a quiet index: logo, name, and the command for each.
+// Codex maps to `simple-icons:openai` (Codex is OpenAI's product). Agents
+// without a logo in Simple Icons get a plain terminal glyph.
 const tools = [
-  { name: 'Cursor', icon: 'simple-icons:cursor', path: '~/.cursor/mcp.json' },
-  { name: 'Claude Code', icon: 'simple-icons:claude', path: 'claude mcp add' },
-  { name: 'VS Code / Copilot', icon: 'simple-icons:visualstudiocode', path: '…/Code/User/mcp.json' },
-  { name: 'Codex CLI', icon: 'simple-icons:openai', path: '~/.codex/config.toml' },
-  { name: 'Gemini CLI', icon: 'simple-icons:googlegemini', path: '~/.gemini/settings.json' },
-  { name: 'Windsurf', icon: 'simple-icons:windsurf', path: '~/.codeium/windsurf/mcp_config.json' },
-  { name: 'Antigravity', icon: 'simple-icons:google', path: '~/.gemini/config/mcp_config.json' },
+  { name: 'Claude Code', icon: 'simple-icons:claude', path: 'dxai claude' },
+  { name: 'Codex', icon: 'simple-icons:openai', path: 'dxai codex' },
+  { name: 'GitHub Copilot CLI', icon: 'simple-icons:githubcopilot', path: 'dxai copilot' },
+  { name: 'Grok Build', icon: 'lucide:terminal', path: 'dxai grok' },
+  { name: 'OpenCode', icon: 'lucide:terminal', path: 'dxai opencode' },
+  { name: 'Gemini CLI', icon: 'simple-icons:googlegemini', path: 'dxai gemini' },
+  { name: 'Cursor (now Grok Build)', icon: 'simple-icons:cursor', path: 'dxai apply cursor' },
+  { name: 'VS Code', icon: 'simple-icons:visualstudiocode', path: 'dxai apply vscode' },
+  { name: 'Antigravity', icon: 'simple-icons:google', path: 'dxai apply antigravity' },
+  { name: 'Devin', icon: 'lucide:terminal', path: 'dxai apply devin' },
 ];
 ---
 

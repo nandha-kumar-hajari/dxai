@@ -35,6 +35,7 @@ internal/release    → signed releases and self-update
 internal/e2e        → tests against the real agents
 tools/catalog       → builds the catalogue from publishers' repositories
 tools/release       → builds and signs releases
+tools/dev           → dev mode, and a demo project to test trust with
 tools/install       → install scripts, and rehearse.sh, which tests a whole release
 ```
 
@@ -57,6 +58,14 @@ tools/install       → install scripts, and rehearse.sh, which tests a whole re
   agent's output.
 - Two dependencies, `BurntSushi/toml` and `golang.org/x/term`. A new one needs a
   strong reason.
+
+**Dev mode**: `tools/dev/dxai ARGS` builds this checkout and runs it with a trial
+folder, and with a pretend home folder for `apply`, `undo` and `import`. Use it for
+every manual check, never a bare `go run ./cmd/dxai apply`, which writes into the
+user's real settings. `CONTRIBUTING.md` has the walk-through.
+
+**Docs**: `docs/src/content/docs/start/` is about this program, and a test checks that
+`commands.md` names every command. The other docs folders describe 1.x.
 
 **Tests**
 
