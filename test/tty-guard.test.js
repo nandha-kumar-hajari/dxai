@@ -18,9 +18,9 @@ test('--json implies non-interactive', () => {
 
 test('resolveInputPath anchors relative paths to the project and expands ~', () => {
   const home = '/home/u';
-  const cwd = '/work/app';
-  assert.equal(resolveInputPath('.', { home, cwd }), '/work/app');
-  assert.equal(resolveInputPath('./data', { home, cwd }), path.join('/work/app', 'data'));
+  const cwd = path.resolve('/work/app'); // carries a drive letter on Windows
+  assert.equal(resolveInputPath('.', { home, cwd }), cwd);
+  assert.equal(resolveInputPath('./data', { home, cwd }), path.join(cwd, 'data'));
   assert.equal(resolveInputPath('~/x', { home, cwd }), path.join(home, 'x'));
   assert.equal(resolveInputPath('/abs', { home, cwd }), '/abs');
 });
