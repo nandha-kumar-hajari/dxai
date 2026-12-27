@@ -103,3 +103,31 @@ func TestUnsafeArchivesAreRefused(t *testing.T) {
 		}
 	}
 }
+
+func TestTwoInstallsAtOnceDoNotDisturbEachOther(t *testing.T) {
+	root, sk := t.TempDir(), skill()
+	good := archive(t, tar.Header{Name: "b-c/skills/demo/SKILL.md"})
+	done := make(chan error)
+	for range 8 {
+		go func() {
+			st := testStore(t, good)
+			st.Root = root
+			for range 20 {
+				if failed := st.InstallSkills(context.Background(), []catalog.Skill{sk}); len(failed) > 0 {
+					done <- failed[sk.ID]
+					return
+				}
+				if _, err := st.VerifySkill(sk); err != nil {
+					done <- err
+					return
+				}
+			}
+			done <- nil
+		}()
+	}
+	for range 8 {
+		if err := <-done; err != nil {
+			t.Error(err)
+		}
+	}
+}

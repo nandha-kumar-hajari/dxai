@@ -59,8 +59,10 @@ func (a *app) launch(ag agent.Agent, args []string) int {
 	s, err := a.merged(len(untrusted) == 0)
 	if err != nil {
 		// A typo in a settings file must not keep the user from working.
-		a.say("%v. Starting without your skills and servers", err)
+		// Which safety level it asked for is unknown, so use the highest.
+		a.say("%v. Starting without your skills and servers, at the strict safety level", err)
 		s = setup.Merge(nil)
+		s.Safety, s.SafetyFrom = "strict", "a settings file could not be read"
 	}
 	skills, plugins, servers := a.prepare(s, !explain)
 	session := agent.Session{

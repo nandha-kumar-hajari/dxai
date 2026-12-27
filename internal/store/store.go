@@ -11,6 +11,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"github.com/nandha-kumar-hajari/dxai/internal/catalog"
 	"github.com/nandha-kumar-hajari/dxai/internal/fsx"
@@ -53,8 +54,19 @@ func (s *Store) VerifySkill(sk catalog.Skill) (string, error) {
 // The returned map holds an error for each skill that failed.
 func (s *Store) InstallSkills(ctx context.Context, skills []catalog.Skill) map[string]error {
 	failed := map[string]error{}
+	unlock, err := s.lock()
+	if err != nil {
+		for _, sk := range skills {
+			failed[sk.ID] = err
+		}
+		return failed
+	}
+	defer unlock()
 	groups := map[string][]catalog.Skill{}
 	for _, sk := range skills {
+		if _, err := s.VerifySkill(sk); err == nil {
+			continue // another dxai was faster
+		}
 		key := sk.Repo + "@" + sk.Commit
 		groups[key] = append(groups[key], sk)
 	}
@@ -156,6 +168,14 @@ func (s *Store) VerifyNPM(srv catalog.Server) (string, error) {
 // InstallNPM installs a local server from its lockfile with install scripts
 // off. npm refuses any package whose hash differs from the lockfile.
 func (s *Store) InstallNPM(ctx context.Context, srv catalog.Server) error {
+	unlock, err := s.lock()
+	if err != nil {
+		return err
+	}
+	defer unlock()
+	if _, err := s.VerifyNPM(srv); err == nil {
+		return nil // another dxai was faster
+	}
 	manifest, lock, err := catalog.NPMLock(srv.ID)
 	if err != nil {
 		return err
@@ -193,6 +213,11 @@ func (s *Store) InstallNPM(ctx context.Context, srv catalog.Server) error {
 		return err
 	}
 	return fsx.WriteAtomic(dir+".json", raw, 0o600)
+}
+
+// lock keeps two dxai processes from replacing each other's downloads.
+func (s *Store) lock() (func(), error) {
+	return fsx.Lock(filepath.Join(s.Root, ".lock"), 3*time.Minute)
 }
 
 // Missing reports whether err means "not installed yet".

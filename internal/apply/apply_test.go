@@ -228,3 +228,63 @@ func TestDryRunWritesNothing(t *testing.T) {
 		t.Errorf("%v", entries)
 	}
 }
+
+func TestLinkedSkillsFolderSurvivesUndo(t *testing.T) {
+	w := newWorld(t)
+	app := w.app("cursor")
+	real := filepath.Join(w.home, "dotfiles", "skills")
+	os.MkdirAll(real, 0o755)
+	os.MkdirAll(filepath.Dir(app.Skills), 0o755)
+	if err := os.Symlink(real, app.Skills); err != nil {
+		t.Skip(err)
+	}
+	w.apply(app, []agent.Skill{w.skill("pdf", "v1")}, nil)
+	w.apply(app, nil, nil)
+	if _, err := os.Lstat(app.Skills); err != nil {
+		t.Error("the link is gone")
+	}
+}
+
+func TestInterruptedUpdateIsStillDxais(t *testing.T) {
+	w := newWorld(t)
+	app := w.app("cursor")
+	w.apply(app, []agent.Skill{w.skill("pdf", "v1")}, []agent.Server{local})
+	newer := local
+	newer.Command = "/new/dxai"
+	// Something in the way of the backup folder makes the update fail halfway.
+	w.write(w.store.Backups, "")
+	if _, err := w.store.Apply(app, []agent.Skill{w.skill("pdf", "v2")}, []agent.Server{newer}, nil, false); err == nil {
+		t.Fatal("should have failed")
+	}
+	os.Remove(w.store.Backups)
+	if res := w.apply(app, []agent.Skill{w.skill("pdf", "v2")}, []agent.Server{newer}); len(res.Updated) != 2 || len(res.Kept) != 0 {
+		t.Errorf("%+v", res)
+	}
+	w.apply(app, nil, nil)
+	if _, err := os.Stat(app.MCP); err == nil {
+		t.Error("left behind")
+	}
+}
+
+func TestTwoAtOnceKeepBothRecords(t *testing.T) {
+	for range 10 {
+		w := newWorld(t)
+		done := make(chan error)
+		ids := []string{"cursor", "vscode", "antigravity", "devin"}
+		for _, id := range ids {
+			app := w.app(id)
+			go func() {
+				_, err := w.store.Apply(app, nil, []agent.Server{hosted}, nil, false)
+				done <- err
+			}()
+		}
+		for range ids {
+			if err := <-done; err != nil {
+				t.Fatal(err)
+			}
+		}
+		if r, _ := w.store.Load(); len(r) != len(ids) {
+			t.Fatalf("%d records", len(r))
+		}
+	}
+}

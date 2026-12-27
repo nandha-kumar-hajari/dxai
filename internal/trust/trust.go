@@ -13,6 +13,7 @@ import (
 	"slices"
 	"sort"
 	"strings"
+	"time"
 
 	"github.com/BurntSushi/toml"
 
@@ -169,6 +170,11 @@ func (s *scanner) read(path string) ([]byte, bool) {
 }
 
 func (s *scanner) add(path string, agents []string, summary, digest string, details []string) {
+	if digest != "" {
+		var used []string
+		digest, used = s.withScripts(path, digest)
+		details = append(details, used...)
+	}
 	rel, err := filepath.Rel(s.root, path)
 	if err != nil {
 		rel = path
@@ -258,12 +264,26 @@ func (s *scanner) tracked(path string) bool {
 	if _, err := os.Stat(filepath.Join(s.root, ".git")); err != nil {
 		return true // not a git project: assume it came with the files
 	}
+	real, err := filepath.EvalSymlinks(path)
+	if err != nil || !fsx.Inside(s.root, real) {
+		return true
+	}
+	rel, err := filepath.Rel(s.root, real)
+	if err != nil {
+		return true
+	}
 	// A repository can configure programs for git to run, so turn those off.
-	cmd := exec.Command("git", "-c", "core.fsmonitor=false", "-c", "core.hooksPath="+os.DevNull, "ls-files", "--error-unmatch", "--", path)
+	cmd := exec.Command("git", "-c", "core.fsmonitor=false", "-c", "core.hooksPath="+os.DevNull, "ls-files", "-z")
 	cmd.Dir = s.root
-	err := cmd.Run()
-	var exit *exec.ExitError
-	return !(errors.As(err, &exit) && exit.ExitCode() == 1)
+	out, err := cmd.Output()
+	if err != nil {
+		return true
+	}
+	// Most Macs and PCs open "Settings.local.json" under this name as well, so
+	// the names are compared here, ignoring case. Git would say "not tracked".
+	return slices.ContainsFunc(strings.Split(string(out), "\x00"), func(name string) bool {
+		return strings.EqualFold(name, filepath.ToSlash(rel))
+	})
 }
 
 func (s *scanner) mcpJSON(path string, agents []string) {
@@ -366,6 +386,8 @@ func shorten(s string) string {
 	return q
 }
 
+const lockWait = 10 * time.Second
+
 // Store remembers approvals in one file.
 type Store struct{ Path string }
 
@@ -411,6 +433,11 @@ func (st Store) Untrusted(root string, items []Item) ([]Item, error) {
 
 // Approve remembers these exact versions.
 func (st Store) Approve(root string, items []Item) error {
+	unlock, err := fsx.Lock(st.Path+".lock", lockWait)
+	if err != nil {
+		return err
+	}
+	defer unlock()
 	r, err := st.load()
 	if err != nil {
 		return err
@@ -428,6 +455,11 @@ func (st Store) Approve(root string, items []Item) error {
 
 // Forget drops every approval for a project.
 func (st Store) Forget(root string) (bool, error) {
+	unlock, err := fsx.Lock(st.Path+".lock", lockWait)
+	if err != nil {
+		return false, err
+	}
+	defer unlock()
 	r, err := st.load()
 	if err != nil {
 		return false, err

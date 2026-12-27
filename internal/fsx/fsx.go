@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+	"time"
 )
 
 // WriteAtomic writes a file through a temporary sibling, so a crash never
@@ -35,6 +36,38 @@ func WriteAtomic(path string, data []byte, mode os.FileMode) error {
 		return err
 	}
 	return os.Rename(tmp.Name(), path)
+}
+
+// Follow finds the real file behind a link, as people keep settings in a
+// dotfiles folder. Replacing the link itself would cut that connection.
+func Follow(path string) (string, error) {
+	real, err := filepath.EvalSymlinks(path)
+	if errors.Is(err, fs.ErrNotExist) {
+		if _, err := os.Lstat(path); err == nil {
+			return "", fmt.Errorf("%s is a link to a file that does not exist", path)
+		}
+		return path, nil
+	}
+	return real, err
+}
+
+// Lock waits until no other dxai holds the lock file, then holds it.
+func Lock(path string, wait time.Duration) (unlock func(), err error) {
+	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
+		return nil, err
+	}
+	for end := time.Now().Add(wait); ; time.Sleep(20 * time.Millisecond) {
+		f, err := tryLock(path)
+		if err != nil {
+			return nil, err
+		}
+		if f != nil {
+			return func() { f.Close() }, nil
+		}
+		if time.Now().After(end) {
+			return nil, errors.New("another dxai is busy with this; try again in a moment")
+		}
+	}
 }
 
 // Hash returns the hex SHA-256 of data.

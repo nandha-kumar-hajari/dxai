@@ -7,6 +7,8 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+
+	"github.com/nandha-kumar-hajari/dxai/internal/fsx"
 )
 
 // OpenCode starts OpenCode. Checked 2026-12-27 against version 1.19.6 and
@@ -94,7 +96,7 @@ func (OpenCode) Plan(path string, s Session) (Plan, error) {
 	}
 	var own map[string]any
 	if raw := os.Getenv("OPENCODE_CONFIG_CONTENT"); raw != "" {
-		if err := json.Unmarshal(StripJSONC([]byte(raw)), &own); err != nil {
+		if err := json.Unmarshal(fsx.StripJSONC([]byte(raw)), &own); err != nil {
 			return p, fmt.Errorf("OPENCODE_CONFIG_CONTENT: %w", err)
 		}
 	}

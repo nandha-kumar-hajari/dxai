@@ -37,6 +37,11 @@ func (h Hooks) Allowed(plugin, digest string) (bool, error) {
 
 // Set approves one version, or forgets the plugin when digest is empty.
 func (h Hooks) Set(plugin, digest string) error {
+	unlock, err := fsx.Lock(h.Path+".lock", lockWait)
+	if err != nil {
+		return err
+	}
+	defer unlock()
 	m, err := h.load()
 	if err != nil {
 		return err

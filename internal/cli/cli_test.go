@@ -130,7 +130,8 @@ func TestTypoInUserFileStillStarts(t *testing.T) {
 	os.MkdirAll(x.dirs.Config, 0o755)
 	os.WriteFile(filepath.Join(x.dirs.Config, "dxai.toml"), []byte("version = 1\nskils = 1"), 0o600)
 	x.run([]string{"fake"})
-	if x.got.Safety != "standard" || !strings.Contains(x.err.String(), "skils") {
+	// It may have asked for strict, so nothing lower will do.
+	if x.got.Safety != "strict" || !strings.Contains(x.err.String(), "skils") {
 		t.Errorf("%+v %s", x.got, x.err)
 	}
 }

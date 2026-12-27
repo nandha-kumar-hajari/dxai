@@ -17,12 +17,18 @@ import (
 
 // Record is what dxai put into one app, so that it can be taken out again.
 type Record struct {
-	MCP         string            `json:"mcp"`
-	Skills      string            `json:"skills"`
-	Servers     map[string]string `json:"servers"` // name to fingerprint
-	SkillFiles  map[string]string `json:"skillFiles"`
-	CreatedFile bool              `json:"createdFile,omitempty"`
+	MCP         string `json:"mcp"`
+	Skills      string `json:"skills"`
+	Servers     marks  `json:"servers"`
+	SkillFiles  marks  `json:"skillFiles"`
+	CreatedFile bool   `json:"createdFile,omitempty"`
 }
+
+// marks holds the fingerprints of dxai's own entries by name. There are two
+// only after an update was cut short: then either version may be there.
+type marks map[string][]string
+
+func (m marks) has(name, fingerprint string) bool { return slices.Contains(m[name], fingerprint) }
 
 // Store keeps the records and the backups.
 type Store struct {
@@ -75,6 +81,13 @@ func (s Store) save(app string, r *Record) error {
 // would do.
 func (s Store) Apply(app App, skills []agent.Skill, servers []agent.Server, env map[string]string, dry bool) (Result, error) {
 	var res Result
+	if !dry {
+		unlock, err := fsx.Lock(s.Path+".lock", time.Minute)
+		if err != nil {
+			return res, err
+		}
+		defer unlock()
+	}
 	records, err := s.Load()
 	if err != nil {
 		return res, err
@@ -83,7 +96,7 @@ func (s Store) Apply(app App, skills []agent.Skill, servers []agent.Server, env 
 	if had { // the places it was put into, even if they would differ today
 		app.MCP, app.Skills = old.MCP, old.Skills
 	}
-	mcp, err := follow(app.MCP)
+	mcp, err := fsx.Follow(app.MCP)
 	if err != nil {
 		return res, err
 	}
@@ -102,7 +115,7 @@ func (s Store) Apply(app App, skills []agent.Skill, servers []agent.Server, env 
 	}
 
 	next := Record{
-		MCP: app.MCP, Skills: app.Skills, Servers: map[string]string{}, SkillFiles: map[string]string{},
+		MCP: app.MCP, Skills: app.Skills, Servers: marks{}, SkillFiles: marks{},
 		CreatedFile: old.CreatedFile || missing,
 	}
 	wanted := map[string]bool{}
@@ -114,28 +127,27 @@ func (s Store) Apply(app App, skills []agent.Skill, servers []agent.Server, env 
 		wanted[srv.Name] = true
 		entry := encode(app.entry(srv, env))
 		now, exists := list.values[srv.Name]
-		mine := old.Servers[srv.Name]
-		switch {
-		case !exists:
-			res.Added = append(res.Added, "server "+srv.Name)
-		case mine == "" || fingerprint(now) != mine:
+		if exists && !old.Servers.has(srv.Name, fingerprint(now)) {
 			res.Kept = append(res.Kept, "server "+srv.Name+": your own entry stays as it is")
 			continue
-		case fingerprint(entry) != mine:
-			res.Updated = append(res.Updated, "server "+srv.Name)
-		default:
-			next.Servers[srv.Name] = mine
+		}
+		next.Servers[srv.Name] = []string{fingerprint(entry)}
+		if exists && fingerprint(now) == fingerprint(entry) {
 			continue
 		}
+		if exists {
+			res.Updated = append(res.Updated, "server "+srv.Name)
+		} else {
+			res.Added = append(res.Added, "server "+srv.Name)
+		}
 		list.set(srv.Name, entry)
-		next.Servers[srv.Name] = fingerprint(entry)
 	}
 	for _, name := range sorted(old.Servers) {
 		now, exists := list.values[name]
 		if wanted[name] || !exists {
 			continue
 		}
-		if fingerprint(now) != old.Servers[name] {
+		if !old.Servers.has(name, fingerprint(now)) {
 			res.Kept = append(res.Kept, "server "+name+": you changed it, so it stays")
 			continue
 		}
@@ -181,20 +193,23 @@ func (s Store) Apply(app App, skills []agent.Skill, servers []agent.Server, env 
 		if !had {
 			return res, nil
 		}
-		os.Remove(app.Skills) // only succeeds when it is empty
+		// Never a link: that is the user's own, whatever it leads to.
+		if info, err := os.Lstat(app.Skills); err == nil && info.IsDir() {
+			os.Remove(app.Skills) // only succeeds when it is empty
+		}
 		return res, s.save(app.ID, nil)
 	}
 	return res, s.save(app.ID, &next)
 }
 
 // sameAddress finds an entry of the user's own for the same hosted server.
-func sameAddress(list *object, mine map[string]string, srv agent.Server) string {
+func sameAddress(list *object, mine marks, srv agent.Server) string {
 	if srv.URL == "" {
 		return ""
 	}
 	for _, name := range list.keys {
 		var e struct{ URL, ServerURL string }
-		if name == srv.Name || mine[name] != "" || json.Unmarshal(list.values[name], &e) != nil {
+		if name == srv.Name || len(mine[name]) > 0 || json.Unmarshal(list.values[name], &e) != nil {
 			continue
 		}
 		if e.URL == srv.URL || e.ServerURL == srv.URL {
@@ -229,19 +244,6 @@ func writeList(path string, raw []byte, doc, list *object, created bool) error {
 	return fsx.WriteAtomic(path, b.Bytes(), mode)
 }
 
-// follow finds the real file behind a link, as people keep settings in a
-// dotfiles folder. Replacing the link itself would cut that connection.
-func follow(path string) (string, error) {
-	real, err := filepath.EvalSymlinks(path)
-	if errors.Is(err, fs.ErrNotExist) {
-		if _, err := os.Lstat(path); err == nil {
-			return "", fmt.Errorf("%s is a link to a file that does not exist", path)
-		}
-		return path, nil
-	}
-	return real, err
-}
-
 const keepBackups = 5
 
 func (s Store) backup(app string, raw []byte) (string, error) {
@@ -264,7 +266,7 @@ func (s Store) backup(app string, raw []byte) (string, error) {
 type copying struct{ from, to, digest string }
 
 // planSkills decides which skill folders to copy and which to delete.
-func planSkills(dir string, skills []agent.Skill, old, next map[string]string, res *Result, dry bool) (copies []copying, removals []string, err error) {
+func planSkills(dir string, skills []agent.Skill, old, next marks, res *Result, dry bool) (copies []copying, removals []string, err error) {
 	wanted := map[string]bool{}
 	for _, sk := range skills {
 		wanted[sk.Name] = true
@@ -273,29 +275,31 @@ func planSkills(dir string, skills []agent.Skill, old, next map[string]string, r
 			return nil, nil, fmt.Errorf("skill %s: %w", sk.Name, err)
 		}
 		to := filepath.Join(dir, sk.Name)
-		state, err := look(to, old[sk.Name])
-		switch {
-		case err != nil:
+		state, now, err := look(to, old[sk.Name])
+		if err != nil {
 			return nil, nil, err
-		case state == other:
+		}
+		if state == other {
 			res.Kept = append(res.Kept, "skill "+sk.Name+": your own copy stays as it is")
 			continue
-		case state == absent:
-			res.Added = append(res.Added, "skill "+sk.Name)
-		case digest != old[sk.Name]:
+		}
+		next[sk.Name] = []string{digest}
+		if state == own && now == digest {
+			continue
+		}
+		if state == own {
 			res.Updated = append(res.Updated, "skill "+sk.Name)
+		} else {
+			res.Added = append(res.Added, "skill "+sk.Name)
 		}
-		next[sk.Name] = digest
-		if state == absent || digest != old[sk.Name] {
-			copies = append(copies, copying{sk.Dir, to, digest})
-		}
+		copies = append(copies, copying{sk.Dir, to, digest})
 	}
 	for _, name := range sorted(old) {
 		if wanted[name] {
 			continue
 		}
 		to := filepath.Join(dir, name)
-		switch state, err := look(to, old[name]); {
+		switch state, _, err := look(to, old[name]); {
 		case err != nil:
 			return nil, nil, err
 		case state == other:
@@ -316,22 +320,22 @@ const (
 	other        // the user's, or changed by the user
 )
 
-func look(dir, digest string) (state, error) {
+func look(dir string, mine []string) (state, string, error) {
 	info, err := os.Lstat(dir)
 	if errors.Is(err, fs.ErrNotExist) {
-		return absent, nil
+		return absent, "", nil
 	}
 	if err != nil {
-		return other, err
+		return other, "", err
 	}
-	if !info.IsDir() || digest == "" {
-		return other, nil
+	if !info.IsDir() || len(mine) == 0 {
+		return other, "", nil
 	}
 	now, err := fsx.HashTree(dir, false)
-	if errors.Is(err, fsx.ErrSpecialFile) || err == nil && now != digest {
-		return other, nil
+	if errors.Is(err, fsx.ErrSpecialFile) || err == nil && !slices.Contains(mine, now) {
+		return other, "", nil
 	}
-	return own, err
+	return own, now, err
 }
 
 // run copies next to the target first, so the app never sees half a skill.
@@ -357,17 +361,21 @@ func (c copying) run() error {
 	return os.Rename(fresh, c.to)
 }
 
-func merge(a, b map[string]string) map[string]string {
-	out := map[string]string{}
-	for _, m := range []map[string]string{a, b} {
+func merge(a, b marks) marks {
+	out := marks{}
+	for _, m := range []marks{a, b} {
 		for k, v := range m {
-			out[k] = v
+			for _, f := range v {
+				if !out.has(k, f) {
+					out[k] = append(out[k], f)
+				}
+			}
 		}
 	}
 	return out
 }
 
-func sorted(m map[string]string) []string {
+func sorted(m marks) []string {
 	var out []string
 	for k := range m {
 		out = append(out, k)

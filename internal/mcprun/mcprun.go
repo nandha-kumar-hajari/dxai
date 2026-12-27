@@ -12,6 +12,7 @@ import (
 	"strings"
 
 	"github.com/nandha-kumar-hajari/dxai/internal/catalog"
+	"github.com/nandha-kumar-hajari/dxai/internal/fsx"
 	"github.com/nandha-kumar-hajari/dxai/internal/store"
 )
 
@@ -31,7 +32,9 @@ var kept = map[string]bool{
 	"PROGRAMFILES": true, "PROGRAMFILES(X86)": true, "PROGRAMDATA": true,
 }
 
-// CleanEnv keeps only the variables every program needs.
+// CleanEnv does not make the keys unreachable. A program can read the variables
+// of other programs of the same user, and no sandbox rule on macOS stops that
+// (tested 2026-12-27). On Linux, covers does. It keeps only the variables every program needs.
 func CleanEnv(env []string) []string {
 	var out []string
 	for _, kv := range env {
@@ -94,7 +97,7 @@ func CanBlock() bool {
 		return true
 	case "linux":
 		bwrap, err := exec.LookPath("bwrap")
-		return err == nil && exec.Command(bwrap, "--dev-bind", "/", "/", "true").Run() == nil
+		return err == nil && exec.Command(bwrap, "--dev-bind", "/", "/", "--unshare-pid", "--proc", "/proc", "true").Run() == nil
 	}
 	return false
 }
@@ -123,7 +126,9 @@ func block(path string, args []string) (string, []string, error) {
 
 // covers hides each secret that exists behind an empty folder or file.
 func covers(home string) []string {
-	out := []string{"--dev-bind", "/", "/", "--die-with-parent"}
+	// Its own view of running programs keeps it from reading the agent's
+	// variables, where the user's keys may be.
+	out := []string{"--dev-bind", "/", "/", "--die-with-parent", "--unshare-pid", "--proc", "/proc"}
 	for _, rel := range secrets() {
 		// Follow links: people keep these in a dotfiles folder.
 		real, err := filepath.EvalSymlinks(filepath.Join(home, rel))
@@ -148,6 +153,15 @@ func profile(home string) string {
 		fmt.Fprintf(&b, ` (subpath "%s")`, quote.Replace(path))
 		if real, err := filepath.EvalSymlinks(path); err == nil && real != path {
 			fmt.Fprintf(&b, ` (subpath "%s")`, quote.Replace(real))
+		}
+	}
+	b.WriteString(")")
+	// Renaming a folder above a secret would carry the secret out of reach of
+	// these rules.
+	b.WriteString("(deny file-write*")
+	for _, rel := range secrets() {
+		for dir := filepath.Dir(filepath.Join(home, rel)); dir != home && fsx.Inside(home, dir); dir = filepath.Dir(dir) {
+			fmt.Fprintf(&b, ` (literal "%s")`, quote.Replace(dir))
 		}
 	}
 	b.WriteString(")")

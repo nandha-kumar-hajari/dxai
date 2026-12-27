@@ -44,7 +44,8 @@ var (
 	pipeToShell  = regexp.MustCompile(`(?i)\b(curl|wget|iwr|irm)\b[^\n|]{0,200}\|\s*(sudo\s+)?(ba|z|da)?sh\b|\|\s*iex\b`)
 	encodedBlob  = regexp.MustCompile(`[A-Za-z0-9+/]{1000}`)
 	hiddenEval   = regexp.MustCompile(`runInThisContext|eval\s*\(\s*(atob|Buffer\.from|base64)|exec\s*\(\s*(base64|zlib|codecs)\b`)
-	ownHooks     = regexp.MustCompile(`(?m)^hooks:`)
+	ownHooks     = regexp.MustCompile(`(?mi)^["']?hooks["']?\s*:`)
+	plainKey     = regexp.MustCompile(`^([A-Za-z][A-Za-z0-9_.-]*:(\s|$)|#|- |-$|\s)`)
 	anyCommand   = regexp.MustCompile(`(?m)^allowed-tools:.*\bBash(\s*[,\]]|\s*$|\(\s*\*)|^\s+-\s*Bash\s*$`)
 	runsOnLoad   = regexp.MustCompile("(?m)(^|\\s)!`[^`\n]+`|^```!")
 	scriptExts   = map[string]bool{".py": true, ".sh": true, ".bash": true, ".js": true, ".mjs": true, ".cjs": true, ".ts": true, ".ps1": true, ".bat": true, ".cmd": true, ".rb": true, ".pl": true}
@@ -87,8 +88,11 @@ func Files(files map[string][]byte) []Finding {
 			header := frontMatter(text)
 			if ownHooks.MatchString(header) {
 				add(Reject, p, "sets up its own hooks in its header")
+			} else if !plain(header) {
+				// YAML has many ways to spell a key. Only the usual one is read here.
+				add(Hold, p, "has a header written in an unusual way")
 			}
-			if path.Base(p) == "SKILL.md" {
+			if strings.EqualFold(path.Base(p), "SKILL.md") {
 				if anyCommand.MatchString(header) {
 					add(Hold, p, "asks to run any command without asking you")
 				}
@@ -113,14 +117,33 @@ func Files(files map[string][]byte) []Finding {
 	return out
 }
 
-// frontMatter returns the settings between the two "---" lines at the top.
+var lineEnds = strings.NewReplacer("\r\n", "\n", "\r", "\n", "\u0085", "\n", "\u2028", "\n", "\u2029", "\n")
+
+// frontMatter returns the settings between the two "---" lines at the top. It
+// accepts everything an agent might, and takes too much rather than too little.
 func frontMatter(text string) string {
-	rest, ok := strings.CutPrefix(strings.ReplaceAll(text, "\r\n", "\n"), "---\n")
-	if !ok {
+	lines := strings.Split(strings.TrimLeft(lineEnds.Replace(text), "\ufeff \t\n"), "\n")
+	if !strings.HasPrefix(lines[0], "---") {
 		return ""
 	}
-	header, _, _ := strings.Cut(rest, "\n---")
-	return header
+	header := []string{strings.TrimLeft(lines[0], "- \t")}
+	for _, l := range lines[1:] {
+		if strings.TrimSpace(l) == "---" {
+			break
+		}
+		header = append(header, l)
+	}
+	return strings.TrimPrefix(strings.Join(header, "\n"), "\n")
+}
+
+// plain reports whether every setting is written as "name: value".
+func plain(header string) bool {
+	for _, l := range strings.Split(header, "\n") {
+		if strings.TrimSpace(l) != "" && !plainKey.MatchString(l) {
+			return false
+		}
+	}
+	return true
 }
 
 // Rejected reports whether any finding rules the files out.

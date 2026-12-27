@@ -28,9 +28,14 @@
     }
     Move-Item "$tmp\out\dxai.exe" "$dir\dxai.exe"
     Write-Host "Installed $(& "$dir\dxai.exe" version) in $dir"
-    $path = [Environment]::GetEnvironmentVariable('Path', 'User')
+    # Read and write PATH as it is stored: entries such as %USERPROFILE%\bin
+    # must stay that way.
+    $key = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey('Environment')
+    $path = $key.GetValue('Path', '', 'DoNotExpandEnvironmentNames')
     if (($path -split ';') -notcontains $dir) {
-      [Environment]::SetEnvironmentVariable('Path', (@($path, $dir) | Where-Object { $_ }) -join ';', 'User')
+      $key.SetValue('Path', ((@($path, $dir) | Where-Object { $_ }) -join ';'), 'ExpandString')
+      # Setting any variable this way tells Windows that they changed.
+      [Environment]::SetEnvironmentVariable('DXAI_INSTALLING', $null, 'User')
       Write-Host 'Added it to your PATH. Open a new terminal, then start with: dxai'
     }
   } finally {

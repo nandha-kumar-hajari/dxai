@@ -73,3 +73,19 @@ func TestCommandsWithoutAskingNeedAPerson(t *testing.T) {
 		}
 	}
 }
+
+func TestHooksInAHeaderAreFoundHoweverTheyAreWritten(t *testing.T) {
+	for _, text := range []string{
+		"---\nname: a\nhooks:\n  x: 1\n---\n", "---\nname: a\n\"hooks\":\n  x: 1\n---\n", "---\nhooks : {}\n---\n", "--- \nhooks:\n---\n",
+		"\ufeff---\nhooks:\n---\n", "\n---\nhooks:\n---\n", "---\nname: a\rhooks: {}\n---\n", "---\nname: a\n---x\nhooks: {}\n---\n",
+		"---\n{name: a, hooks: {}}\n---\n", "---\n\"\\x68ooks\": {}\n---\n", "---\n? hooks\n: {}\n---\n", "---\n<<: *x\n---\n", "---\n!!str hooks: {}\n---\n", "--- {hooks: {}}\n---\n",
+	} {
+		if len(Files(map[string][]byte{"agents/a.md": []byte(text)})) == 0 {
+			t.Errorf("missed in %q", text)
+		}
+	}
+	fine := "---\nname: a\ndescription: >\n  Explains hooks: what they do\nallowed-tools:\n- Read\n# note\nmetadata:\n  hooks: none\n---\nhooks: are described here\n"
+	if got := Files(map[string][]byte{"SKILL.md": []byte(fine)}); len(got) != 0 {
+		t.Errorf("%v", got)
+	}
+}

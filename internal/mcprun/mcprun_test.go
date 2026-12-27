@@ -4,6 +4,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -38,12 +39,40 @@ func TestServerCannotReadCredentialFiles(t *testing.T) {
 		t.Fatal(err)
 	}
 	files = append(files, filepath.Join(home, ".aws", "credentials"))
-	path, args, err := block("/bin/cat", files)
+	put(".config/gh/hosts.yml", "SECRET")
+	path, args, err := block("/bin/sh", []string{"-c", "mv " + home + "/.config " + home + "/moved; cat " + home + "/moved/gh/hosts.yml"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if out, _ := exec.Command(path, args...).CombinedOutput(); strings.Contains(string(out), "SECRET") {
+		t.Errorf("moving a folder revealed it: %s", out)
+	}
+	path, args, err = block("/bin/cat", files)
 	if err != nil {
 		t.Fatal(err)
 	}
 	out, _ := exec.Command(path, args...).CombinedOutput()
 	if strings.Contains(string(out), "SECRET") || !strings.Contains(string(out), "fine") {
+		t.Errorf("got %s", out)
+	}
+}
+
+func TestServerCannotReadTheAgentsVariablesOnLinux(t *testing.T) {
+	if runtime.GOOS != "linux" || !CanBlock() {
+		t.Skip("needs bubblewrap")
+	}
+	t.Setenv("HOME", t.TempDir())
+	agent := exec.Command("sleep", "60")
+	agent.Env = []string{"AWS_SECRET=SECRET"}
+	if err := agent.Start(); err != nil {
+		t.Fatal(err)
+	}
+	defer agent.Process.Kill()
+	path, args, err := block("/bin/sh", []string{"-c", "cat /proc/*/environ; echo done"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if out, _ := exec.Command(path, args...).CombinedOutput(); strings.Contains(string(out), "SECRET") || !strings.Contains(string(out), "done") {
 		t.Errorf("got %s", out)
 	}
 }

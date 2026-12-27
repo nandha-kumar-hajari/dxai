@@ -109,9 +109,9 @@ Later layers win: dxai's defaults, then the project, then you, then `dxai.local.
 
 - **Verified publishers only.** Every item comes from the publisher's own repository, and the publisher's own website links to that repository. Items are checked for hidden text and risky commands, and a new version waits 7 days before it can enter the catalogue.
 - **Exact copies.** Each item has a fixed version and a fingerprint of every file. An altered copy is not used.
-- **Projects have to be trusted.** A cloned repository can carry hooks, servers and skills that run on your computer. dxai lists them and leaves them out until you say yes, and asks again when they change.
+- **Projects have to be trusted.** A cloned repository can carry hooks, servers and skills that run on your computer. dxai lists them and leaves them out until you say yes. It asks again when they change, or when a script that their commands name changes.
 - **Hooks are off.** A plugin's hooks run by themselves, so they stay off until you allow that exact version with `dxai allow`.
-- **Local servers do not get your keys.** They are started without your environment variables. On macOS, and on Linux with [bubblewrap](https://github.com/containers/bubblewrap), they also cannot read `~/.ssh`, `~/.aws` and similar places. Browser servers such as Playwright bring their own sandbox and are the exception.
+- **Local servers are not handed your keys.** They are started without your environment variables. On macOS, and on Linux with [bubblewrap](https://github.com/containers/bubblewrap), they also cannot read `~/.ssh`, `~/.aws` and similar places. Browser servers such as Playwright bring their own sandbox and are the exception.
 - **Signed updates.** `dxai update` installs only a release signed with dxai's key, and never an older one.
 
 **What it cannot do**
@@ -120,6 +120,7 @@ Later layers win: dxai's defaults, then the project, then you, then `dxai.local.
 - Block credential files the same way in every agent. `dxai <agent> --explain` says what applies.
 - Protect an agent that you start without dxai.
 - Keep local servers from reading your files on Windows, which has no tool for it.
+- Hide keys in your environment from a local server that goes looking for them. On macOS and Windows, and on Linux without bubblewrap, a program can read the variables of the agent that started it. Hosted servers have no such access.
 
 "From a verified publisher" tells you who made something. It does not promise that it is free of mistakes.
 

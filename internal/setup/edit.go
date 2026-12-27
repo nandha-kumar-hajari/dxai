@@ -17,6 +17,9 @@ import (
 // Edit changes the skill, plugin and server lists of one dxai.toml, creating it when
 // needed. Comments and everything else in the file stay as they are.
 func Edit(path string, change func(f *File)) (changed bool, err error) {
+	if path, err = fsx.Follow(path); err != nil {
+		return false, err
+	}
 	raw, err := os.ReadFile(path)
 	mode := os.FileMode(0o644)
 	if errors.Is(err, fs.ErrNotExist) {

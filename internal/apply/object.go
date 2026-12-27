@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/nandha-kumar-hajari/dxai/internal/agent"
 	"github.com/nandha-kumar-hajari/dxai/internal/fsx"
 )
 
@@ -27,7 +26,7 @@ func parse(raw []byte) (*object, error) {
 		return o, nil
 	}
 	if !json.Valid(raw) {
-		if json.Valid(agent.StripJSONC(raw)) {
+		if json.Valid(fsx.StripJSONC(raw)) {
 			return nil, errComments
 		}
 		return nil, errors.New("it is not valid JSON")

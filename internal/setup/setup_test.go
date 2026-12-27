@@ -83,3 +83,21 @@ func TestEditRefusesWhatItCannotDoSafely(t *testing.T) {
 		t.Error("file changed")
 	}
 }
+
+func TestLinkedFileStaysLinked(t *testing.T) {
+	dir := t.TempDir()
+	real, link := filepath.Join(dir, "real.toml"), filepath.Join(dir, "dxai.toml")
+	if err := os.WriteFile(real, []byte("version = 1\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(real, link); err != nil {
+		t.Skip(err)
+	}
+	if _, err := Edit(link, func(f *File) { f.Skills.Use = []string{"pdf"} }); err != nil {
+		t.Fatal(err)
+	}
+	info, _ := os.Lstat(link)
+	if raw, _ := os.ReadFile(real); info.Mode()&os.ModeSymlink == 0 || !strings.Contains(string(raw), "pdf") {
+		t.Errorf("%v %s", info.Mode(), raw)
+	}
+}
