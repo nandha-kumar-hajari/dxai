@@ -1,0 +1,40 @@
+{
+  "publishers": [
+    {"id": "anthropic", "name": "Anthropic", "evidence": "https://code.claude.com/docs/en/skills", "sources": [{"repo": "anthropics/skills", "evidence": "https://code.claude.com/docs/en/skills", "skills": ["skills/frontend-design", "skills/webapp-testing", "skills/docx", "skills/pdf", "skills/pptx", "skills/xlsx", "skills/mcp-builder", "skills/skill-creator", "skills/claude-api", "skills/web-artifacts-builder", "skills/algorithmic-art", "skills/canvas-design"]}, {"repo": "anthropics/claude-plugins-official", "evidence": "https://code.claude.com/docs/en/discover-plugins", "plugins": ["plugins/feature-dev", "plugins/code-review", "plugins/code-simplifier", "plugins/commit-commands", "plugins/pr-review-toolkit", "plugins/claude-md-management", "plugins/claude-code-setup", "plugins/plugin-dev", "plugins/mcp-server-dev", "plugins/hookify", "plugins/security-guidance", "plugins/explanatory-output-style", "plugins/learning-output-style", "plugins/ralph-loop", "plugins/playground", "plugins/session-report", "plugins/agent-sdk-dev", "plugins/claude-security", "plugins/code-modernization"]}]},
+    {"id": "microsoft", "name": "Microsoft", "evidence": "https://playwright.dev"},
+    {"id": "context7", "name": "Upstash", "evidence": "https://context7.com", "sources": [{"repo": "upstash/context7", "evidence": "https://context7.com/docs/overview", "skills": ["skills/*"]}]},
+    {"id": "github", "name": "GitHub", "evidence": "https://docs.github.com"},
+    {"id": "gitlab", "name": "GitLab", "evidence": "https://docs.gitlab.com"},
+    {"id": "figma", "name": "Figma", "evidence": "https://developers.figma.com"},
+    {"id": "linear", "name": "Linear", "evidence": "https://linear.app/docs/mcp"},
+    {"id": "notion", "name": "Notion", "evidence": "https://developers.notion.com", "sources": [{"repo": "makenotion/claude-code-notion-plugin", "evidence": "https://developers.notion.com/guides/mcp/get-started-with-mcp", "prefix": true, "skills": ["skills/notion/*"]}]},
+    {"id": "supabase", "name": "Supabase", "evidence": "https://supabase.com/docs", "sources": [{"repo": "supabase/agent-skills", "evidence": "https://supabase.com/docs/guides/getting-started/ai-skills", "skills": ["skills/*"]}]},
+    {"id": "neon", "name": "Neon", "evidence": "https://neon.tech/docs", "sources": [{"repo": "neondatabase/agent-skills", "evidence": "https://neon.com/docs/ai/agent-skills", "skills": ["skills/*"]}]},
+    {"id": "vercel", "name": "Vercel", "evidence": "https://vercel.com/docs/mcp"},
+    {"id": "cloudflare", "name": "Cloudflare", "evidence": "https://developers.cloudflare.com", "sources": [{"repo": "cloudflare/skills", "evidence": "https://developers.cloudflare.com/docs-for-agents/", "skills": ["skills/*"]}]},
+    {"id": "expo", "name": "Expo", "evidence": "https://docs.expo.dev/skills/", "sources": [{"repo": "expo/skills", "evidence": "https://docs.expo.dev/skills/", "skills": ["plugins/expo/skills/*"]}]},
+    {"id": "firebase", "name": "Firebase", "evidence": "https://firebase.google.com/docs/ai-assistance/agent-skills", "sources": [{"repo": "firebase/agent-skills", "evidence": "https://firebase.google.com/docs/ai-assistance/agent-skills", "skills": ["skills/*"]}]},
+    {"id": "flutter", "name": "Flutter", "evidence": "https://docs.flutter.dev/ai/agent-skills", "sources": [{"repo": "flutter/agent-plugins", "evidence": "https://docs.flutter.dev/ai/agent-skills", "skills": ["skills/*", "plugins/*/skills/*"]}]},
+    {"id": "sentry", "name": "Sentry", "evidence": "https://docs.sentry.io/ai/agent-skills/", "sources": [{"repo": "getsentry/sentry-for-ai", "evidence": "https://docs.sentry.io/ai/agent-skills/", "skills": ["src/skills/*"]}]},
+    {"id": "google-gemini", "name": "Google Gemini", "evidence": "https://ai.google.dev/gemini-api/docs/coding-agents", "sources": [{"repo": "google-gemini/gemini-skills", "evidence": "https://ai.google.dev/gemini-api/docs/coding-agents", "skills": ["skills/*"]}]},
+    {"id": "huggingface", "name": "Hugging Face", "evidence": "https://huggingface.co/docs/hub/agents-skills", "sources": [{"repo": "huggingface/skills", "evidence": "https://huggingface.co/docs/hub/agents-skills", "skills": ["skills/*"]}]},
+    {"id": "mongodb", "name": "MongoDB", "evidence": "https://www.mongodb.com/docs/agent-skills/", "sources": [{"repo": "mongodb/agent-skills", "evidence": "https://www.mongodb.com/docs/agent-skills/", "skills": ["skills/*"]}]},
+    {"id": "netlify", "name": "Netlify", "evidence": "https://docs.netlify.com/build/build-with-ai/netlify-mcp-server/", "sources": [{"repo": "netlify/context-and-tools", "evidence": "https://docs.netlify.com/build/build-with-ai/netlify-mcp-server/", "skills": ["skills/*"]}]},
+    {"id": "shopify", "name": "Shopify", "evidence": "https://shopify.dev/docs/apps/build/ai-toolkit", "sources": [{"repo": "Shopify/Shopify-AI-Toolkit", "evidence": "https://shopify.dev/docs/apps/build/ai-toolkit", "skills": ["skills/*"]}]},
+    {"id": "prisma", "name": "Prisma", "evidence": "https://www.prisma.io/docs/ai/tools/skills", "sources": [{"repo": "prisma/skills", "evidence": "https://www.prisma.io/docs/ai/tools/skills", "skills": ["prisma-*"]}]},
+    {"id": "dotnet", "name": ".NET", "evidence": "https://devblogs.microsoft.com/dotnet/extend-your-coding-agent-with-dotnet-skills/", "sources": [{"repo": "dotnet/skills", "evidence": "https://devblogs.microsoft.com/dotnet/extend-your-coding-agent-with-dotnet-skills/", "skills": ["plugins/*/skills/*"]}]}
+  ],
+  "servers": [
+    {"id": "context7", "publisher": "context7", "description": "Up-to-date documentation for libraries", "url": "https://mcp.context7.com/mcp"},
+    {"id": "github", "publisher": "github", "description": "Repositories, issues and pull requests", "url": "https://api.githubcopilot.com/mcp/"},
+    {"id": "gitlab", "publisher": "gitlab", "description": "Projects, issues and merge requests", "url": "https://gitlab.com/api/v4/mcp"},
+    {"id": "figma", "publisher": "figma", "description": "Read designs from Figma", "url": "https://mcp.figma.com/mcp"},
+    {"id": "linear", "publisher": "linear", "description": "Issues and projects in Linear", "url": "https://mcp.linear.app/mcp"},
+    {"id": "notion", "publisher": "notion", "description": "Pages and databases in Notion", "url": "https://mcp.notion.com/mcp"},
+    {"id": "supabase", "publisher": "supabase", "description": "Supabase projects and databases", "url": "https://mcp.supabase.com/mcp"},
+    {"id": "neon", "publisher": "neon", "description": "Neon Postgres databases", "url": "https://mcp.neon.tech/mcp"},
+    {"id": "vercel", "publisher": "vercel", "description": "Vercel projects and deployments", "url": "https://mcp.vercel.com"},
+    {"id": "cloudflare", "publisher": "cloudflare", "description": "Cloudflare Workers, storage and settings", "url": "https://bindings.mcp.cloudflare.com/mcp"},
+    {"id": "playwright", "publisher": "microsoft", "description": "Control a real browser for testing", "npm": {"package": "@playwright/mcp", "ownSandbox": true}}
+  ]
+}

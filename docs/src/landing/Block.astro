@@ -1,0 +1,7 @@
+---
+import { faces, type Block } from './iso';
+interface Props { at: Block; tone?: string }
+const { at, tone = '' } = Astro.props;
+const f = faces(at);
+---
+<g class={`block ${tone}`}><polygon class="l" points={f.left} /><polygon class="r" points={f.right} /><polygon class="t" points={f.top} /></g>

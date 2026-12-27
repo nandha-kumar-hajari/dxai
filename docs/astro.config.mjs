@@ -2,29 +2,15 @@
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
 import starlightLlmsTxt from 'starlight-llms-txt';
-import icon from 'astro-icon';
 
 export default defineConfig({
   site: 'https://dxai.dev',
   trailingSlash: 'ignore',
   integrations: [
-    icon({
-      include: {
-        'simple-icons': [
-          'cursor',
-          'claude',
-          'openai',
-          'googlegemini',
-          'visualstudiocode',
-          'windsurf',
-          'google',
-        ],
-      },
-    }),
     starlight({
       title: 'dxai',
       description:
-        'Interactive CLI to bootstrap your AI-powered dev environment — MCP servers, agent skills, cursor rules and more across Cursor, Claude Code, Codex, Gemini CLI, VS Code, Antigravity, and Devin Desktop.',
+        'Start any coding agent with a safe, ready-made setup: skills, plugins and MCP servers from verified publishers.',
       logo: { src: './src/assets/dxai-logo.png', alt: 'dxai' },
       favicon: '/favicon-512.png',
       head: [
@@ -54,10 +40,10 @@ export default defineConfig({
         '@fontsource/ibm-plex-mono/400.css',
         '@fontsource/ibm-plex-mono/500.css',
         '@fontsource/ibm-plex-mono/600.css',
-        './src/styles/landing.css',
+        './src/styles/site.css',
       ],
       components: {
-        Hero: './src/components/Hero.astro',
+        Banner: './src/components/Banner.astro',
       },
       social: [
         { icon: 'github', label: 'GitHub', href: 'https://github.com/nandha-kumar-hajari/dxai' },
@@ -66,42 +52,47 @@ export default defineConfig({
         baseUrl: 'https://github.com/nandha-kumar-hajari/dxai/edit/main/docs/',
       },
       lastUpdated: true,
-      plugins: [starlightLlmsTxt()],
-      // Sidebar uses `autogenerate` for directories that get populated by
-      // generators (commands, registry, etc.) so new pages show up without
-      // manual config edits. Hand-written sections are explicit for ordering.
+      plugins: [
+        starlightLlmsTxt({
+          exclude: ['guide/**', 'reference/**', 'registry/**', 'internals/**', 'changelog'],
+          demote: ['guide/**', 'reference/**', 'registry/**', 'internals/**', 'changelog'],
+        }),
+      ],
       sidebar: [
         {
-          label: 'Guide',
+          label: 'Start',
           items: [
-            { slug: 'guide/getting-started' },
-            { slug: 'guide/installation' },
-            { slug: 'guide/quick-start' },
-            { slug: 'guide/non-interactive' },
-            { slug: 'guide/profiles' },
-            { slug: 'guide/introspection' },
-            { slug: 'guide/troubleshooting' },
+            { slug: 'start/install' },
+            { slug: 'start/first-session' },
+            { slug: 'start/your-setup' },
+            { slug: 'start/projects' },
+            { slug: 'start/editors' },
+            { slug: 'start/safety' },
           ],
         },
         {
-          label: 'CLI Reference',
+          label: 'Reference',
           items: [
-            { label: 'Commands', autogenerate: { directory: 'reference/commands' } },
-            { slug: 'reference/flags' },
-            { slug: 'reference/env-vars' },
-            { slug: 'reference/agents' },
-            { slug: 'reference/config-files' },
-            { slug: 'reference/profile-schema' },
-            { slug: 'reference/manifest-schema' },
+            { slug: 'start/commands' },
+            { slug: 'start/agents' },
+            { slug: 'start/troubleshooting' },
+            { slug: 'start/from-1x' },
           ],
         },
         {
-          label: 'Registry',
-          autogenerate: { directory: 'registry' },
+          label: 'Contributing and dev mode',
+          link: 'https://github.com/nandha-kumar-hajari/dxai/blob/main/CONTRIBUTING.md',
         },
+        // The retired npm version. Its pages keep their addresses, and
+        // Banner.astro marks each of them.
         {
-          label: 'Internals',
-          autogenerate: { directory: 'internals' },
+          label: 'dxai-cli 1.x (retired)',
+          collapsed: true,
+          items: ['guide', 'reference', 'registry', 'internals'].map((directory) => ({
+            label: { guide: 'Guide', reference: 'Reference', registry: 'Registry', internals: 'Internals' }[directory],
+            collapsed: true,
+            autogenerate: { directory },
+          })),
         },
         { label: 'Changelog', slug: 'changelog' },
       ],

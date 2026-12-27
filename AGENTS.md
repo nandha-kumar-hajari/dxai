@@ -3,6 +3,88 @@
 > Single source of truth for all AI agents working in this repo.
 > All agent-specific config files (CLAUDE.md, .cursorrules, copilot-instructions, etc.) point here.
 
+## Two programs live here
+
+| | Where | State |
+|---|---|---|
+| **dxai 2** (Go) | `cmd/`, `internal/`, `tools/`, `go.mod` | All new work goes here. See the next section |
+| **dxai-cli 1.x** (Node.js) | `src/`, `bin/`, `scripts/`, `test/`, `docs/` | Retired. Fix only what hurts people who still use it. Everything from "Project" down describes this one |
+
+`src/registry/data/*.json` must stay on `main` while people still run 1.x: those
+copies fetch it from there.
+
+## dxai 2 (Go)
+
+`dxai claude` starts an agent with a setup that lasts one session. The agent's own
+settings files are never written, except by `dxai apply`, for apps that cannot be
+started with a setup.
+
+```
+cmd/dxai            → entry point
+internal/cli        → commands; launch.go is the path every launch takes
+internal/setup      → dxai.toml: reading, layers, edits that keep comments
+internal/catalog    → the built-in list (data/catalog.json, npm lockfiles)
+internal/store      → verified copies on disk; downloads by fixed commit or lockfile
+internal/check      → what makes a skill or plugin refused, or held for a person
+internal/trust      → what a project carries, and what the user approved
+internal/agent      → one file per agent: how to find it, and its exact command line
+internal/apply      → writing into apps' own files, and undoing it
+internal/mcprun     → starts a local server without keys or credential files
+internal/audit      → dxai audit
+internal/release    → signed releases and self-update
+internal/e2e        → tests against the real agents
+tools/catalog       → builds the catalogue from publishers' repositories
+tools/release       → builds and signs releases
+tools/dev           → dev mode, and a demo project to test trust with
+tools/install       → install scripts, and rehearse.sh, which tests a whole release
+```
+
+**Rules**
+
+- A launch must work even when dxai has a bug: start the agent without the setup
+  and say so. The one exception is safety. If the project is not trusted, or an
+  item failed its check, leave it out or stop. Never load it.
+- Everything has an exact version and a fingerprint. Nothing is started through
+  `npx`, `uvx` or a floating version.
+- Say "from a verified publisher". Never say an item is safe or certified.
+- State limits plainly: if an agent cannot take a part of the setup, add it to
+  `Plan.Limits`; if something was left out this time, add it to `Plan.Notes`.
+- Facts about an agent come from running the real program, not from its docs
+  alone. An agent belongs in `agent.All()` only once it passes `internal/e2e`.
+- `apply` changes only entries that dxai recorded and nobody edited since. It
+  records first, backs up, then writes.
+- Never write a secret into a file, and never pass one to a server.
+- Messages for the user go to stderr through `say`, so scripts can read the
+  agent's output.
+- Two dependencies, `BurntSushi/toml` and `golang.org/x/term`. A new one needs a
+  strong reason.
+
+**Dev mode**: `tools/dev/dxai ARGS` builds this checkout and runs it with a trial
+folder, and with a pretend home folder for `apply`, `undo` and `import`. Use it for
+every manual check, never a bare `go run ./cmd/dxai apply`, which writes into the
+user's real settings. `CONTRIBUTING.md` has the walk-through.
+
+**Docs**: `docs/src/content/docs/start/` is about this program, and a test checks that
+`commands.md` names every command. The other docs folders describe 1.x.
+
+**Tests**
+
+```bash
+go vet ./... && go test ./...
+DXAI_E2E=1 go test ./internal/e2e -parallel 5   # needs the agents on PATH; uses a fake model and throwaway homes
+bash tools/install/rehearse.sh                  # build, sign, install, update, refuse bad releases
+```
+
+**Catalogue**: `GITHUB_TOKEN=$(gh auth token) go run ./tools/catalog`. Publishers
+are in `tools/catalog/sources.json`, each with the page on its own site that links
+to the repository. Held items need a person to read them, then `-accept NAME`. The
+catalogue ships inside the program, so a change reaches people with a release.
+
+**Release**: push a tag such as `v2.0.0`. `release.yml` tests, builds, signs and
+drafts it; the maintainer publishes the draft. The signing key exists only as the
+`DXAI_SIGNING_KEY` secret of the `release` environment. Publishing is the
+maintainer's call.
+
 ## Project
 
 **dxai** — Interactive CLI to bootstrap AI-powered dev environments across Cursor, Claude Code, VS Code/Copilot, Codex, Gemini CLI, Google Antigravity, and Devin (formerly Windsurf). One command configures MCP servers, agent skills, cursor rules, and project instruction files in the right format for each tool. The authoritative list of supported tools is `AGENT_DEFINITIONS` in `src/detect.js` — don't enumerate agents in prose elsewhere; link to the generated [Supported Agents](docs/src/content/docs/reference/agents.md) page.

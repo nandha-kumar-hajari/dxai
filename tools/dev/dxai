@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+# Runs dxai from this checkout, in dev mode:
+#   - builds it first, so every run has your latest change
+#   - keeps dxai's own files in a trial folder, away from an installed dxai
+#   - gives commands that write into other apps' settings a pretend home folder,
+#     so your real Cursor, VS Code and other settings are never touched
+#
+#   tools/dev/dxai claude --explain
+#   tools/dev/dxai where     print the trial folder
+#   tools/dev/dxai reset     empty it
+#
+# It works from any folder: the agent starts where you are.
+set -euo pipefail
+
+repo=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd -P)
+trial="${DXAI_DEV_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/dxai-dev}"
+
+case "${1:-}" in
+  where)
+    echo "$trial"
+    exit
+    ;;
+  reset)
+    # Only ever delete a folder that this script made.
+    if [ -e "$trial" ]; then
+      [ -f "$trial/.made-by-dxai-dev" ] || { echo "$trial was not made by this script, so it stays" >&2; exit 1; }
+      rm -rf "$trial"
+    fi
+    echo "emptied $trial"
+    exit
+    ;;
+esac
+
+if [ ! -e "$trial" ]; then
+  mkdir -p "$trial"
+  touch "$trial/.made-by-dxai-dev"
+fi
+(cd "$repo" && go build -o "$trial/bin/dxai" ./cmd/dxai)
+
+export DXAI_HOME="$trial/dxai"
+case "${1:-}" in
+  apply | undo | import)
+    mkdir -p "$trial/home"
+    export HOME="$trial/home"
+    unset COPILOT_HOME # would point back at the real settings
+    echo "dev mode: using the pretend home folder $HOME" >&2
+    ;;
+esac
+exec "$trial/bin/dxai" "$@"

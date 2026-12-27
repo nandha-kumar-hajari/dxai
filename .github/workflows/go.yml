@@ -1,0 +1,52 @@
+name: Go
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths: ['**.go', 'go.mod', 'go.sum', 'internal/**', 'tools/**', '.github/workflows/go.yml']
+
+permissions:
+  contents: read
+
+# A newer push makes the older run pointless.
+concurrency:
+  group: go-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Let bubblewrap work, as it does on most Linux desktops
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get install -y -q bubblewrap
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          echo DXAI_MUST_BLOCK=1 >> "$GITHUB_ENV"
+      - run: go vet ./...
+      - run: go test ./...
+
+  # Separate from the tests, so both run at the same time.
+  release:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Rehearse a release with a throwaway key
+        shell: bash
+        run: bash tools/install/rehearse.sh

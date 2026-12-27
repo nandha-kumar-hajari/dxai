@@ -1,0 +1,90 @@
+---
+// Three real sessions, recorded with dxai in an empty home folder and in the project that
+// tools/dev/demo-project makes. Long sessions leave lines out, and the home folder is written as ~.
+// Record them again when the program's words change.
+type Line =
+  | { cmd: string }
+  | { row: [string, string, string, string] }
+  | { out: string; pause?: number }
+  | { path: string; what: string }
+  | { sub: string }
+  | { ask: string; answer: string }
+  | { aside: string };
+
+const defaults = 'from dxai defaults', mine = 'from user';
+const tapes: { key: string; where: string; lines: Line[] }[] = [
+  {
+    key: 'Add tools',
+    where: '~/my-project',
+    lines: [
+      { cmd: 'dxai add playwright pdf' },
+      { out: 'Added playwright, pdf in ~/.config/dxai/dxai.toml.' },
+      { out: 'pdf includes 8 scripts your agent may ask to run.', pause: 700 },
+      { out: '' },
+      { cmd: 'dxai status' },
+      { out: 'Your Setup here:' },
+      { row: ['skill', 'pdf', 'Anthropic', mine] },
+      { row: ['server', 'context7', 'Upstash', defaults] },
+      { row: ['server', 'playwright', 'Microsoft', mine] },
+      { row: ['safety', 'standard', '', defaults] },
+    ],
+  },
+  {
+    key: 'Look first',
+    where: '~/my-project',
+    lines: [
+      { cmd: 'dxai claude --explain' },
+      { out: 'Claude Code would start with:' },
+      { out: '' },
+      { row: ['skill', 'pdf', 'Anthropic', mine] },
+      { row: ['server', 'context7', 'Upstash', defaults] },
+      { row: ['server', 'playwright', 'Microsoft', mine] },
+      { row: ['safety', 'standard', '', defaults] },
+      { aside: 'Then the exact command and files it would use. Nothing starts.' },
+    ],
+  },
+  {
+    key: 'Start',
+    where: '~/shared-project',
+    lines: [
+      { cmd: 'dxai claude' },
+      { out: 'This project adds things that you have not approved, or that changed since you did:', pause: 400 },
+      { out: '' },
+      { path: '.claude/settings.json', what: 'runs commands during Claude sessions' },
+      { sub: 'uses the file: .claude/hooks/start.sh' },
+      { path: '.mcp.json', what: 'starts MCP servers' },
+      { sub: 'demo-server: https://example.com/mcp' },
+      { out: '' },
+      { ask: 'Trust these and use them? [y/N] ', answer: 'n' },
+      { out: 'dxai: starting without them', pause: 500 },
+      { aside: 'Claude Code opens here, without the project’s hook or server.' },
+    ],
+  },
+];
+---
+
+<section class="see wide" id="see">
+  <h2>See it run</h2>
+  <div class="keys" role="group" aria-label="Sessions">
+    {tapes.map((t, i) => <button type="button" class="key" data-tape={i} aria-pressed={i === 0}>{t.key}</button>)}
+  </div>
+  <div class="slab" id="terminal">
+    <div class="glassy">
+      {tapes.map((t, i) => (
+        <div class="tape" data-on={i === 0 ? '' : undefined}>
+          <p class="where">{t.where}</p>
+          {t.lines.map((l) =>
+            'cmd' in l ? <p class="typed"><i>$ </i><span data-keys={l.cmd}>{l.cmd}</span></p>
+            : 'row' in l ? <p class="row"><span>{l.row[0]}</span><b>{l.row[1]}</b><span>{l.row[2]}</span><span>{l.row[3]}</span></p>
+            : 'path' in l ? <p class="out" data-pause="250"><span class="path">{l.path}</span>{'  '}{l.what}</p>
+            : 'sub' in l ? <p class="out sub">{l.sub}</p>
+            : 'ask' in l ? <p class="ask-line">{l.ask}<b data-keys={l.answer}>{l.answer}</b></p>
+            : 'aside' in l ? <p class="aside">{l.aside}</p>
+            : <p class="out" data-pause={l.pause}>{l.out}</p>
+          )}
+        </div>
+      ))}
+    </div>
+  </div>
+  <p class="small">Real sessions, shortened.</p>
+</section>
