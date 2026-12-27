@@ -33,6 +33,15 @@ type Skill struct {
 	Scripts     []string `json:"scripts,omitempty"`
 }
 
+// Plugin bundles skills and more. Its files are fingerprinted like a skill's.
+type Plugin struct {
+	Skill
+	Skills  []string `json:"skills,omitempty"`  // folders under skills/
+	Servers []Server `json:"servers,omitempty"` // hosted ones only
+	Hooks   []string `json:"hooks,omitempty"`   // commands it would run by itself
+	Skipped []string `json:"skipped,omitempty"` // parts dxai never loads, in plain words
+}
+
 // Server is one MCP server: hosted (URL) or local (NPM).
 type Server struct {
 	ID          string `json:"id"`
@@ -58,6 +67,7 @@ type Catalog struct {
 	Version    int         `json:"version"`
 	Publishers []Publisher `json:"publishers"`
 	Skills     []Skill     `json:"skills"`
+	Plugins    []Plugin    `json:"plugins"`
 	Servers    []Server    `json:"servers"`
 }
 
@@ -91,6 +101,15 @@ func (c *Catalog) Skill(id string) (Skill, bool) {
 		}
 	}
 	return Skill{}, false
+}
+
+func (c *Catalog) Plugin(id string) (Plugin, bool) {
+	for _, p := range c.Plugins {
+		if p.ID == id {
+			return p, true
+		}
+	}
+	return Plugin{}, false
 }
 
 func (c *Catalog) Server(id string) (Server, bool) {
@@ -131,6 +150,9 @@ func (c *Catalog) Search(query string) []Match {
 	}
 	for _, s := range c.Skills {
 		consider("skill", s.ID, s.Description, s.Publisher)
+	}
+	for _, p := range c.Plugins {
+		consider("plugin", p.ID, p.Description, p.Publisher)
 	}
 	for _, s := range c.Servers {
 		consider("server", s.ID, s.Description, s.Publisher)

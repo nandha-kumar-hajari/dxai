@@ -1,0 +1,110 @@
+{
+  "Shopify/Shopify-AI-Toolkit": [
+    {
+      "commit": "edc77e437888c56fb9960f862858792056c8d196",
+      "seen": "2026-12-27T15:20:49Z"
+    }
+  ],
+  "anthropics/claude-plugins-official": [
+    {
+      "commit": "c9308d8f85c0dd11919e9c9620743e5246980241",
+      "seen": "2026-12-27T15:20:47Z"
+    }
+  ],
+  "anthropics/skills": [
+    {
+      "commit": "719bc4d770751e89b8937629f83a2f87bcdef070",
+      "seen": "2026-12-27T15:20:46Z"
+    }
+  ],
+  "cloudflare/skills": [
+    {
+      "commit": "632f781b4a1f889050af7dbf70e83375135ba1ad",
+      "seen": "2026-12-27T15:20:46Z"
+    }
+  ],
+  "dotnet/skills": [
+    {
+      "commit": "33c0c744b09ba5c8c0f73b0ec12cbedbc8806412",
+      "seen": "2026-12-27T15:20:47Z"
+    }
+  ],
+  "expo/skills": [
+    {
+      "commit": "759923e0f388dbdab41d014a47fbf87a74bf6621",
+      "seen": "2026-12-27T15:20:46Z"
+    }
+  ],
+  "firebase/agent-skills": [
+    {
+      "commit": "0cda37b501bfe644b95e821bbf872de4f6efe820",
+      "seen": "2026-12-27T15:20:47Z"
+    }
+  ],
+  "flutter/agent-plugins": [
+    {
+      "commit": "4525385100af3536abbe04230bcf2fea265ae56d",
+      "seen": "2026-12-27T15:20:46Z"
+    }
+  ],
+  "getsentry/sentry-for-ai": [
+    {
+      "commit": "0fb614728124f527c52f9e0e7ecbb93a6c1c6d3b",
+      "seen": "2026-12-27T15:20:46Z"
+    }
+  ],
+  "google-gemini/gemini-skills": [
+    {
+      "commit": "f4f25e3c8b55af599231b0a00f97dfd56d031cb2",
+      "seen": "2026-12-27T15:20:49Z"
+    }
+  ],
+  "huggingface/skills": [
+    {
+      "commit": "a36995947892afcd42e27f168c9d9962f54ff273",
+      "seen": "2026-12-27T15:20:46Z"
+    }
+  ],
+  "makenotion/claude-code-notion-plugin": [
+    {
+      "commit": "b843b2850319cfa1ce03a7e1d4743448cd80e4e2",
+      "seen": "2026-12-27T15:20:46Z"
+    }
+  ],
+  "mongodb/agent-skills": [
+    {
+      "commit": "8ac2ad547e92e29c2c4e4ceb692088a214e14967",
+      "seen": "2026-12-27T15:20:47Z"
+    }
+  ],
+  "neondatabase/agent-skills": [
+    {
+      "commit": "5f2ade383126f871c904c69c166b07026709302a",
+      "seen": "2026-12-27T15:20:46Z"
+    }
+  ],
+  "netlify/context-and-tools": [
+    {
+      "commit": "ad0f24fd0e373f67a7db9d28b9dea81c6ca67aa6",
+      "seen": "2026-12-27T15:20:46Z"
+    }
+  ],
+  "prisma/skills": [
+    {
+      "commit": "2e495ae6e31ccd7cbca4433ef0a15b823653ca9a",
+      "seen": "2026-12-27T15:20:46Z"
+    }
+  ],
+  "supabase/agent-skills": [
+    {
+      "commit": "c9be0e931b7930f7d02126d04774d904c381e7d7",
+      "seen": "2026-12-27T15:20:46Z"
+    }
+  ],
+  "upstash/context7": [
+    {
+      "commit": "3925157a3b3e931f5e8fc8538d2c6ba73568f2b8",
+      "seen": "2026-12-27T15:20:46Z"
+    }
+  ]
+}

@@ -60,33 +60,102 @@
       "id": "cloudflare",
       "name": "Cloudflare",
       "evidence": "https://developers.cloudflare.com"
+    },
+    {
+      "id": "expo",
+      "name": "Expo",
+      "evidence": "https://docs.expo.dev/skills/"
+    },
+    {
+      "id": "firebase",
+      "name": "Firebase",
+      "evidence": "https://firebase.google.com/docs/ai-assistance/agent-skills"
+    },
+    {
+      "id": "flutter",
+      "name": "Flutter",
+      "evidence": "https://docs.flutter.dev/ai/agent-skills"
+    },
+    {
+      "id": "sentry",
+      "name": "Sentry",
+      "evidence": "https://docs.sentry.io/ai/agent-skills/"
+    },
+    {
+      "id": "google-gemini",
+      "name": "Google Gemini",
+      "evidence": "https://ai.google.dev/gemini-api/docs/coding-agents"
+    },
+    {
+      "id": "huggingface",
+      "name": "Hugging Face",
+      "evidence": "https://huggingface.co/docs/hub/agents-skills"
+    },
+    {
+      "id": "mongodb",
+      "name": "MongoDB",
+      "evidence": "https://www.mongodb.com/docs/agent-skills/"
+    },
+    {
+      "id": "netlify",
+      "name": "Netlify",
+      "evidence": "https://docs.netlify.com/build/build-with-ai/netlify-mcp-server/"
+    },
+    {
+      "id": "shopify",
+      "name": "Shopify",
+      "evidence": "https://shopify.dev/docs/apps/build/ai-toolkit"
+    },
+    {
+      "id": "prisma",
+      "name": "Prisma",
+      "evidence": "https://www.prisma.io/docs/ai/tools/skills"
+    },
+    {
+      "id": "dotnet",
+      "name": ".NET",
+      "evidence": "https://devblogs.microsoft.com/dotnet/extend-your-coding-agent-with-dotnet-skills/"
     }
   ],
   "skills": [
     {
-      "id": "frontend-design",
-      "description": "Guidance for distinctive, intentional visual design when building new UI or reshaping an existing one",
+      "id": "algorithmic-art",
+      "description": "Creating algorithmic art using p5.js with seeded randomness and interactive parameter exploration",
       "publisher": "anthropic",
       "repo": "anthropics/skills",
-      "path": "skills/frontend-design",
+      "path": "skills/algorithmic-art",
       "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
-      "digest": "1a0f6af92c07053de4cbce72a33ae787bc51d4cd4b73e3733c29994478c0321f",
-      "files": 2
+      "digest": "d9374a61e9b8adb8049aee4d22e373429f85715d373d3dc1ba2f26e82afa2073",
+      "files": 4,
+      "scripts": [
+        "templates/generator_template.js"
+      ]
     },
     {
-      "id": "webapp-testing",
-      "description": "Toolkit for interacting with and testing local web applications using Playwright",
+      "id": "canvas-design",
+      "description": "Create beautiful visual art in .png and .pdf documents using design philosophy",
       "publisher": "anthropic",
       "repo": "anthropics/skills",
-      "path": "skills/webapp-testing",
+      "path": "skills/canvas-design",
       "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
-      "digest": "9c3f3be6d06d0da80042b0605a5a983115c5e6b34ff499faf179b192325cbd8f",
-      "files": 6,
+      "digest": "31aee57ee0b7916157b5fde82187476a1ba0c43fa72e57d3d969372a15d9d164",
+      "files": 83
+    },
+    {
+      "id": "claude-api",
+      "description": "Reference for the Claude API / Anthropic SDK — model ids, pricing, params, streaming, tool use, MCP, agents, caching, token counting, mod..",
+      "publisher": "anthropic",
+      "repo": "anthropics/skills",
+      "path": "skills/claude-api",
+      "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+      "digest": "a1aec0eb1c0a561154f1af44305662922d73e00e10bd58739e5f9631d77919af",
+      "files": 117,
       "scripts": [
-        "examples/console_logging.py",
-        "examples/element_discovery.py",
-        "examples/static_html_automation.py",
-        "scripts/with_server.py"
+        "shared/evals/report/build-report-lite.mjs",
+        "shared/evals/report/runner-scaffold.mjs",
+        "shared/latency-optimization/latency_probe.py",
+        "shared/preserved-thinking-migration/drop_block_probe.py",
+        "shared/preserved-thinking-migration/prefix_diff.py"
       ]
     },
     {
@@ -114,6 +183,30 @@
         "scripts/office/validators/docx.py",
         "scripts/office/validators/pptx.py",
         "scripts/office/validators/redlining.py"
+      ]
+    },
+    {
+      "id": "frontend-design",
+      "description": "Guidance for distinctive, intentional visual design when building new UI or reshaping an existing one",
+      "publisher": "anthropic",
+      "repo": "anthropics/skills",
+      "path": "skills/frontend-design",
+      "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+      "digest": "1a0f6af92c07053de4cbce72a33ae787bc51d4cd4b73e3733c29994478c0321f",
+      "files": 2
+    },
+    {
+      "id": "mcp-builder",
+      "description": "Guide for creating high-quality MCP (Model Context Protocol) servers that enable LLMs to interact with external services through well-des..",
+      "publisher": "anthropic",
+      "repo": "anthropics/skills",
+      "path": "skills/mcp-builder",
+      "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+      "digest": "81cb8af6b21fb4de37db4c502ac915f3b057ffad9ce8286a7ef1a39c406ad38f",
+      "files": 11,
+      "scripts": [
+        "scripts/connections.py",
+        "scripts/evaluation.py"
       ]
     },
     {
@@ -166,6 +259,58 @@
       ]
     },
     {
+      "id": "skill-creator",
+      "description": "Create new skills, modify and improve existing skills, and measure skill performance",
+      "publisher": "anthropic",
+      "repo": "anthropics/skills",
+      "path": "skills/skill-creator",
+      "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+      "digest": "e7826037d6647575bb3d659f787ab41f39218f82c8d39de74058c77008bd9dda",
+      "files": 18,
+      "scripts": [
+        "eval-viewer/generate_review.py",
+        "scripts/__init__.py",
+        "scripts/aggregate_benchmark.py",
+        "scripts/generate_report.py",
+        "scripts/improve_description.py",
+        "scripts/package_skill.py",
+        "scripts/quick_validate.py",
+        "scripts/run_eval.py",
+        "scripts/run_loop.py",
+        "scripts/utils.py"
+      ]
+    },
+    {
+      "id": "web-artifacts-builder",
+      "description": "Suite of tools for creating elaborate, multi-component claude.ai HTML artifacts using modern frontend web technologies (React, Tailwind C..",
+      "publisher": "anthropic",
+      "repo": "anthropics/skills",
+      "path": "skills/web-artifacts-builder",
+      "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+      "digest": "5371de878ace409718a3238eedf9c58cedaa6fb5d58eefe4b705eea871ab3707",
+      "files": 5,
+      "scripts": [
+        "scripts/bundle-artifact.sh",
+        "scripts/init-artifact.sh"
+      ]
+    },
+    {
+      "id": "webapp-testing",
+      "description": "Toolkit for interacting with and testing local web applications using Playwright",
+      "publisher": "anthropic",
+      "repo": "anthropics/skills",
+      "path": "skills/webapp-testing",
+      "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+      "digest": "9c3f3be6d06d0da80042b0605a5a983115c5e6b34ff499faf179b192325cbd8f",
+      "files": 6,
+      "scripts": [
+        "examples/console_logging.py",
+        "examples/element_discovery.py",
+        "examples/static_html_automation.py",
+        "scripts/with_server.py"
+      ]
+    },
+    {
       "id": "xlsx",
       "description": "Use this skill any time a spreadsheet file is the primary input or output",
       "publisher": "anthropic",
@@ -190,94 +335,2957 @@
       ]
     },
     {
-      "id": "mcp-builder",
-      "description": "Guide for creating high-quality MCP (Model Context Protocol) servers that enable LLMs to interact with external services through well-des..",
-      "publisher": "anthropic",
-      "repo": "anthropics/skills",
-      "path": "skills/mcp-builder",
-      "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
-      "digest": "81cb8af6b21fb4de37db4c502ac915f3b057ffad9ce8286a7ef1a39c406ad38f",
-      "files": 11,
+      "id": "context7-cli",
+      "description": "Use the ctx7 CLI to fetch library documentation and configure Context7 MCP",
+      "publisher": "context7",
+      "repo": "upstash/context7",
+      "path": "skills/context7-cli",
+      "commit": "c06841ef69327d3007203e249266ce7597d96f79",
+      "digest": "98667e230f63d70f3ee5796cfe76518f35339ca44be49bfc8128370a30105464",
+      "files": 3
+    },
+    {
+      "id": "context7-mcp",
+      "description": "This skill should be used when the user asks about libraries, frameworks, API references, or needs code examples",
+      "publisher": "context7",
+      "repo": "upstash/context7",
+      "path": "skills/context7-mcp",
+      "commit": "c06841ef69327d3007203e249266ce7597d96f79",
+      "digest": "502ecf02b4f9a4079060a9147df8107fa53272b4e47f30ed9f09ac87733cd10c",
+      "files": 1
+    },
+    {
+      "id": "find-docs",
+      "description": "Retrieves up-to-date documentation, API references, and code examples for any developer technology",
+      "publisher": "context7",
+      "repo": "upstash/context7",
+      "path": "skills/find-docs",
+      "commit": "c06841ef69327d3007203e249266ce7597d96f79",
+      "digest": "dcfba52e8b27784e2153a1ecc44d8d683b609ef2a9996e69beaad040526aacee",
+      "files": 1
+    },
+    {
+      "id": "notion-build-my-engineering-wiki",
+      "description": "Build a personalized Notion engineering home from technical docs, project context, and chat or connected sources",
+      "publisher": "notion",
+      "repo": "makenotion/claude-code-notion-plugin",
+      "path": "skills/notion/build-my-engineering-wiki",
+      "commit": "b843b2850319cfa1ce03a7e1d4743448cd80e4e2",
+      "digest": "346b5d607cae219f63ee392857c0fd31b889f5089de593c3c531a5836eb16d9e",
+      "files": 14
+    },
+    {
+      "id": "notion-create-my-team-handbook",
+      "description": "Create a team handbook in Notion from scattered processes, team documents, requests, and chat context",
+      "publisher": "notion",
+      "repo": "makenotion/claude-code-notion-plugin",
+      "path": "skills/notion/create-my-team-handbook",
+      "commit": "b843b2850319cfa1ce03a7e1d4743448cd80e4e2",
+      "digest": "7c05407eb346a3960d9b8bcddf008034fdf7a2ab95c8a747e89992db9594ef2e",
+      "files": 13
+    },
+    {
+      "id": "notion-database-designer",
+      "description": "Turns scattered notes and recurring work into useful Notion trackers for requests, content plans, or team work",
+      "publisher": "notion",
+      "repo": "makenotion/claude-code-notion-plugin",
+      "path": "skills/notion/database-designer",
+      "commit": "b843b2850319cfa1ce03a7e1d4743448cd80e4e2",
+      "digest": "38eeba9372d3a0a4927769785055a2c2443cde3d95abf3370d2f2a0f682e77e7",
+      "files": 18
+    },
+    {
+      "id": "notion-knowledge-capture",
+      "description": "Captures conversations and supplied notes as Notion wiki pages, how-to guides, FAQs, decision records, or retrospectives",
+      "publisher": "notion",
+      "repo": "makenotion/claude-code-notion-plugin",
+      "path": "skills/notion/knowledge-capture",
+      "commit": "b843b2850319cfa1ce03a7e1d4743448cd80e4e2",
+      "digest": "f4d0398644948b75d2b413f7d1196f51dbd0c312d9bdd9e5bad31f127c9b600d",
+      "files": 19
+    },
+    {
+      "id": "notion-meeting-prep",
+      "description": "Prepares meeting agendas, internal pre-reads, and decision briefs using Notion context and relevant research",
+      "publisher": "notion",
+      "repo": "makenotion/claude-code-notion-plugin",
+      "path": "skills/notion/meeting-prep",
+      "commit": "b843b2850319cfa1ce03a7e1d4743448cd80e4e2",
+      "digest": "862c9bb5ce4eb42d0c556b8a61557ad575a74a1b231531e3c33d7775dbfd4a84",
+      "files": 32
+    },
+    {
+      "id": "notion-organize-my-semester",
+      "description": "Organize a semester in Notion from course notes, syllabi, assignments, and chat context",
+      "publisher": "notion",
+      "repo": "makenotion/claude-code-notion-plugin",
+      "path": "skills/notion/organize-my-semester",
+      "commit": "b843b2850319cfa1ce03a7e1d4743448cd80e4e2",
+      "digest": "014968decde0a319c21856defc6c3f04d55ea560289afcb8b75a832674b90631",
+      "files": 13
+    },
+    {
+      "id": "notion-plan-and-track-work",
+      "description": "Guides people from a multi-step goal to a working Notion plan, recommending a setup and building useful tasks, drafts and views",
+      "publisher": "notion",
+      "repo": "makenotion/claude-code-notion-plugin",
+      "path": "skills/notion/plan-and-track-work",
+      "commit": "b843b2850319cfa1ce03a7e1d4743448cd80e4e2",
+      "digest": "3c2ef4abb96f2ced6d0b37a8599b3d67b84613872b90e955726daea3c3c5548e",
+      "files": 20
+    },
+    {
+      "id": "notion-plan-marketing-campaigns",
+      "description": "Organize campaign briefs, content ideas, and production work in Notion",
+      "publisher": "notion",
+      "repo": "makenotion/claude-code-notion-plugin",
+      "path": "skills/notion/plan-marketing-campaigns",
+      "commit": "b843b2850319cfa1ce03a7e1d4743448cd80e4e2",
+      "digest": "c5b546172fa69fe42ebb046fecc2da3ab34a5922397e3404de0f6d1edb35f592",
+      "files": 16
+    },
+    {
+      "id": "notion-research-documentation",
+      "description": "Researches questions across Notion sources and synthesizes cited briefs, comparisons, or reports",
+      "publisher": "notion",
+      "repo": "makenotion/claude-code-notion-plugin",
+      "path": "skills/notion/research-documentation",
+      "commit": "b843b2850319cfa1ce03a7e1d4743448cd80e4e2",
+      "digest": "146b798de6ceae56b1a071f032f4d5ad0591c5df41c0d5e096ec61a946c51cb2",
+      "files": 27
+    },
+    {
+      "id": "notion-set-up-my-project",
+      "description": "Create a useful initial Notion project home with tasks, docs, and meeting notes, then work with the user to confirm the team and choose a..",
+      "publisher": "notion",
+      "repo": "makenotion/claude-code-notion-plugin",
+      "path": "skills/notion/set-up-my-project",
+      "commit": "b843b2850319cfa1ce03a7e1d4743448cd80e4e2",
+      "digest": "220eb6c07346c2257acc343297749d2252046a3fb52953452466c55fde3b5a88",
+      "files": 21
+    },
+    {
+      "id": "notion-setup",
+      "description": "Set up Notion so your agents can remember your preferences, find your work, and pick up where you left off",
+      "publisher": "notion",
+      "repo": "makenotion/claude-code-notion-plugin",
+      "path": "skills/notion/setup",
+      "commit": "b843b2850319cfa1ce03a7e1d4743448cd80e4e2",
+      "digest": "d002cf7a20452af0dfe64e78f4862c6501f6052f471abb8def6f2d841ee17541",
+      "files": 2
+    },
+    {
+      "id": "notion-spec-to-implementation",
+      "description": "Converts Notion product or technical specs into implementation plans, linked tasks, and evidence-based progress updates",
+      "publisher": "notion",
+      "repo": "makenotion/claude-code-notion-plugin",
+      "path": "skills/notion/spec-to-implementation",
+      "commit": "b843b2850319cfa1ce03a7e1d4743448cd80e4e2",
+      "digest": "bfc394e1481c5c86c65fcf38acddb840e999a5e64cac36a7c681835970ebeb99",
+      "files": 20
+    },
+    {
+      "id": "notion-weekly-project-digest",
+      "description": "Produces evidence-based weekly project or team updates by comparing reporting periods, tasks, decisions, and blockers in Notion",
+      "publisher": "notion",
+      "repo": "makenotion/claude-code-notion-plugin",
+      "path": "skills/notion/weekly-project-digest",
+      "commit": "b843b2850319cfa1ce03a7e1d4743448cd80e4e2",
+      "digest": "217d17c5c7eccfd1308e2b8b4d76c7d1a7a5c6ef12febdb5476adc9b683b1736",
+      "files": 8
+    },
+    {
+      "id": "supabase",
+      "description": "Use when doing ANY task involving Supabase",
+      "publisher": "supabase",
+      "repo": "supabase/agent-skills",
+      "path": "skills/supabase",
+      "commit": "c9be0e931b7930f7d02126d04774d904c381e7d7",
+      "digest": "234f6a3e36a4406d5118c0d72ec03c2b613dc1f311fe89d06ab6c7ff51d84470",
+      "files": 4
+    },
+    {
+      "id": "supabase-postgres-best-practices",
+      "description": "Postgres best practices maintained by Supabase, for Postgres running anywhere",
+      "publisher": "supabase",
+      "repo": "supabase/agent-skills",
+      "path": "skills/supabase-postgres-best-practices",
+      "commit": "c9be0e931b7930f7d02126d04774d904c381e7d7",
+      "digest": "9ce0324a6864b8197451c728532814771398d3fb388bf2f25eccbb7d5580c778",
+      "files": 36
+    },
+    {
+      "id": "neon",
+      "description": "Overview of Neon, a complete set of cloud backend primitives around Lakebase Postgres: Auth, Object Storage, Functions, the AI Gateway, a..",
+      "publisher": "neon",
+      "repo": "neondatabase/agent-skills",
+      "path": "skills/neon",
+      "commit": "49da82f58bd3e9d5dd843129597d34393cb7a0c8",
+      "digest": "8e36399f2b1df02cc23a1492e618965c8964b7c0dddcdfbfa966446f0b70317a",
+      "files": 11
+    },
+    {
+      "id": "neon-ai-gateway",
+      "description": "One API and one credential for frontier and open-source LLMs and embedding models, built into your Neon branch and powered by Databricks",
+      "publisher": "neon",
+      "repo": "neondatabase/agent-skills",
+      "path": "skills/neon-ai-gateway",
+      "commit": "49da82f58bd3e9d5dd843129597d34393cb7a0c8",
+      "digest": "581f4a0beb081220e1957705bf166deaa08d9bab33e45a9897ac1b5f7041647d",
+      "files": 1
+    },
+    {
+      "id": "neon-auth",
+      "description": "Add authentication to a new app",
+      "publisher": "neon",
+      "repo": "neondatabase/agent-skills",
+      "path": "skills/neon-auth",
+      "commit": "49da82f58bd3e9d5dd843129597d34393cb7a0c8",
+      "digest": "8d2efa73e639fcd2f7018be1f908604b32807b47f883a6d0bccf99496dc21795",
+      "files": 4
+    },
+    {
+      "id": "neon-functions",
+      "description": "Use Neon Functions to build or deploy a JavaScript or TypeScript backend on a Neon branch",
+      "publisher": "neon",
+      "repo": "neondatabase/agent-skills",
+      "path": "skills/neon-functions",
+      "commit": "49da82f58bd3e9d5dd843129597d34393cb7a0c8",
+      "digest": "d3b2e768d7f7af16d9ac3a73daa868c2e22db45bb55ef46f428385ecc9d58d37",
+      "files": 15
+    },
+    {
+      "id": "neon-object-storage",
+      "description": "S3-compatible object storage that branches with your database, so each branch gets its own copy of the files and the rows that point at them",
+      "publisher": "neon",
+      "repo": "neondatabase/agent-skills",
+      "path": "skills/neon-object-storage",
+      "commit": "49da82f58bd3e9d5dd843129597d34393cb7a0c8",
+      "digest": "19d06e62992e1dd080a71c41400a34403bb56c36796730d3af5f13d7c1e66727",
+      "files": 1
+    },
+    {
+      "id": "neon-postgres",
+      "description": "Lakebase Postgres on Neon: connections, pooled vs direct, schema migrations, branching (reset-from-parent), autoscaling, scale-to-zero, i..",
+      "publisher": "neon",
+      "repo": "neondatabase/agent-skills",
+      "path": "skills/neon-postgres",
+      "commit": "49da82f58bd3e9d5dd843129597d34393cb7a0c8",
+      "digest": "0f074f0bb9c55074e2d9bb32627b8a28683664967a24556014cbb12f950245ae",
+      "files": 8
+    },
+    {
+      "id": "neon-realtime",
+      "description": "Neon Realtime makes any SQL query live",
+      "publisher": "neon",
+      "repo": "neondatabase/agent-skills",
+      "path": "skills/neon-realtime",
+      "commit": "49da82f58bd3e9d5dd843129597d34393cb7a0c8",
+      "digest": "19a8ea267cf4ee8f4384d3521b6510adbcee21f638554a7c08495fe8570c99ca",
+      "files": 6
+    },
+    {
+      "id": "agents-sdk",
+      "description": "Build, debug, or review Cloudflare Agents SDK applications using the agents package",
+      "publisher": "cloudflare",
+      "repo": "cloudflare/skills",
+      "path": "skills/agents-sdk",
+      "commit": "632f781b4a1f889050af7dbf70e83375135ba1ad",
+      "digest": "e1484a6b3ff13327ac3c889e8b0b7d6ac9440e306984ffbde15850c844bde847",
+      "files": 21
+    },
+    {
+      "id": "artifacts",
+      "description": "Build, debug, or review code that uses Cloudflare Artifacts, Git-compatible versioned storage, from Workers, the REST API, or Git clients",
+      "publisher": "cloudflare",
+      "repo": "cloudflare/skills",
+      "path": "skills/artifacts",
+      "commit": "632f781b4a1f889050af7dbf70e83375135ba1ad",
+      "digest": "4da6f5688ae88f914a96bc3f2cb88d7ebb687d312564d8a9ed555be64b7b3453",
+      "files": 2
+    },
+    {
+      "id": "basin",
+      "description": "Build and troubleshoot Cloudflare Basin analytics workflows with Basin Pipelines, Basin Catalog, and Basin SQL",
+      "publisher": "cloudflare",
+      "repo": "cloudflare/skills",
+      "path": "skills/basin",
+      "commit": "632f781b4a1f889050af7dbf70e83375135ba1ad",
+      "digest": "a4a9ca2d231c3b6b40725b3a8dcde9b034774dce8efc285c19ab6a7fc33f03ac",
+      "files": 17
+    },
+    {
+      "id": "cf-cli",
+      "description": "Cloudflare's official cf CLI (1.0, generally available) — the recommended default CLI for all new and existing Cloudflare projects",
+      "publisher": "cloudflare",
+      "repo": "cloudflare/skills",
+      "path": "skills/cf-cli",
+      "commit": "632f781b4a1f889050af7dbf70e83375135ba1ad",
+      "digest": "f64e6ed992c73daa753d1fe37d8247d73a9c62baa5c8dc72a370173a92ac8efe",
+      "files": 2
+    },
+    {
+      "id": "cloudflare",
+      "description": "Discover and choose Cloudflare products for apps, APIs, AI agents, storage, networking, and security",
+      "publisher": "cloudflare",
+      "repo": "cloudflare/skills",
+      "path": "skills/cloudflare",
+      "commit": "632f781b4a1f889050af7dbf70e83375135ba1ad",
+      "digest": "21512700db1d202e1d88c7be1703eb8c39a9edccc0f012104d1b425f9085e29a",
+      "files": 130
+    },
+    {
+      "id": "cloudflare-app-bootstrap",
+      "description": "Get a Cloudflare Workers app to a working local request by connecting its bindings, secrets, and initial data, then verifying real applic..",
+      "publisher": "cloudflare",
+      "repo": "cloudflare/skills",
+      "path": "skills/cloudflare-app-bootstrap",
+      "commit": "632f781b4a1f889050af7dbf70e83375135ba1ad",
+      "digest": "21198c0c617299aa610c56bc9a82d720d802fc9406a628b8c4552215ed8780b7",
+      "files": 2
+    },
+    {
+      "id": "cloudflare-email-service",
+      "description": "Implement or troubleshoot Cloudflare Email Sending and Email Routing integrations and their delivery configuration",
+      "publisher": "cloudflare",
+      "repo": "cloudflare/skills",
+      "path": "skills/cloudflare-email-service",
+      "commit": "632f781b4a1f889050af7dbf70e83375135ba1ad",
+      "digest": "716b2c2c0ea8e7c5af7addf7dbf4dcbd7a22c6be79ac064bb8539b9baa56cbce",
+      "files": 7
+    },
+    {
+      "id": "cloudflare-one",
+      "description": "Design, configure, troubleshoot, or review Cloudflare One Zero Trust and SASE deployments",
+      "publisher": "cloudflare",
+      "repo": "cloudflare/skills",
+      "path": "skills/cloudflare-one",
+      "commit": "632f781b4a1f889050af7dbf70e83375135ba1ad",
+      "digest": "8d52511605e039202eacafe47ec077e02ee85affc5e3a83c5976d326ee55534f",
+      "files": 2
+    },
+    {
+      "id": "cloudflare-one-migrations",
+      "description": "Assess and plan migrations from existing VPN, SWG, or SASE platforms to Cloudflare One, including policy mapping, parity gaps, and rollout",
+      "publisher": "cloudflare",
+      "repo": "cloudflare/skills",
+      "path": "skills/cloudflare-one-migrations",
+      "commit": "632f781b4a1f889050af7dbf70e83375135ba1ad",
+      "digest": "c43ecd007ae6453ec317bda65f09c09a759e9b1c7d063b4f058862ab76648b7d",
+      "files": 2
+    },
+    {
+      "id": "durable-objects",
+      "description": "Build, debug, or review Cloudflare Durable Objects code for persistent state and coordination",
+      "publisher": "cloudflare",
+      "repo": "cloudflare/skills",
+      "path": "skills/durable-objects",
+      "commit": "632f781b4a1f889050af7dbf70e83375135ba1ad",
+      "digest": "1eaffd6ed76271577e94d4a900d4c2f517b8d44a1cd3877e08f9387ebae17505",
+      "files": 5
+    },
+    {
+      "id": "flagship",
+      "description": "Build, debug, or review code that uses Cloudflare Flagship feature flags from Workers, OpenFeature SDKs, the evaluation API, or Wrangler",
+      "publisher": "cloudflare",
+      "repo": "cloudflare/skills",
+      "path": "skills/flagship",
+      "commit": "632f781b4a1f889050af7dbf70e83375135ba1ad",
+      "digest": "78cb5f4453b0111ac976fef1ebbd07647c16daffe6c7df00b8d063015a5e3a11",
+      "files": 2
+    },
+    {
+      "id": "frameworks-on-cloudflare",
+      "description": "Build, migrate, and deploy web-framework applications on Cloudflare Workers",
+      "publisher": "cloudflare",
+      "repo": "cloudflare/skills",
+      "path": "skills/frameworks-on-cloudflare",
+      "commit": "632f781b4a1f889050af7dbf70e83375135ba1ad",
+      "digest": "fa806f4b12c9f358eea900a9208f6dcf4a0a6d52bf28bdb4165672c9b0d2a2a2",
+      "files": 2
+    },
+    {
+      "id": "gateway-workers",
+      "description": "Build, debug, or review Cloudflare Workers invoked by the Forward action in Gateway HTTP policies, including the GatewayMiddleware entryp..",
+      "publisher": "cloudflare",
+      "repo": "cloudflare/skills",
+      "path": "skills/gateway-workers",
+      "commit": "632f781b4a1f889050af7dbf70e83375135ba1ad",
+      "digest": "9f8a9239dc3fca2f2944d2e4a9211e1426875f6ed90694a92fca4e7c2a93711a",
+      "files": 2
+    },
+    {
+      "id": "k2",
+      "description": "Build and troubleshoot Cloudflare K2 or K2 Streams durable logs",
+      "publisher": "cloudflare",
+      "repo": "cloudflare/skills",
+      "path": "skills/k2",
+      "commit": "632f781b4a1f889050af7dbf70e83375135ba1ad",
+      "digest": "f5a5aabf589188bc98e4544dbbc75529bdacb70754da5fbe2f86eaa38b730d13",
+      "files": 2
+    },
+    {
+      "id": "nextjs-on-cloudflare",
+      "description": "Build, migrate, and deploy Next.js apps on Cloudflare Workers with vinext",
+      "publisher": "cloudflare",
+      "repo": "cloudflare/skills",
+      "path": "skills/nextjs-on-cloudflare",
+      "commit": "632f781b4a1f889050af7dbf70e83375135ba1ad",
+      "digest": "e720adba497b58fe6166812ffa96be7bd7532512a68709743cd0cb0637ca1803",
+      "files": 2
+    },
+    {
+      "id": "programmable-flow-protection",
+      "description": "Write, verify, test, debug, review, or deploy Cloudflare Programmable Flow Protection (PFP) programs, C compiled to eBPF that passes or d..",
+      "publisher": "cloudflare",
+      "repo": "cloudflare/skills",
+      "path": "skills/programmable-flow-protection",
+      "commit": "632f781b4a1f889050af7dbf70e83375135ba1ad",
+      "digest": "ec75363b675717c5329dac51130846e31ff22b4ce4aac5069732ca0d1e05aa3a",
+      "files": 2
+    },
+    {
+      "id": "sandbox-migrate-to-next",
+      "description": "Migrate Cloudflare Sandbox apps from stable @cloudflare/sandbox to @cloudflare/sandbox@next (SDK 1.0 preview)",
+      "publisher": "cloudflare",
+      "repo": "cloudflare/skills",
+      "path": "skills/sandbox-migrate-to-next",
+      "commit": "632f781b4a1f889050af7dbf70e83375135ba1ad",
+      "digest": "46e49841ced6c77ffc9a516d26af06b355d45589701ab00e09bba5c053896dcb",
+      "files": 2
+    },
+    {
+      "id": "sandbox-next",
+      "description": "Build or maintain Cloudflare Sandbox apps on @cloudflare/sandbox@next (SDK 1.0 preview)",
+      "publisher": "cloudflare",
+      "repo": "cloudflare/skills",
+      "path": "skills/sandbox-next",
+      "commit": "632f781b4a1f889050af7dbf70e83375135ba1ad",
+      "digest": "343d3faa6126fe75b4d4f9590410baed0581172e7d443e7ab90edb9adb23ca78",
+      "files": 4
+    },
+    {
+      "id": "sandbox-stable",
+      "description": "Build or maintain Cloudflare Sandbox apps on the stable @cloudflare/sandbox package",
+      "publisher": "cloudflare",
+      "repo": "cloudflare/skills",
+      "path": "skills/sandbox-stable",
+      "commit": "632f781b4a1f889050af7dbf70e83375135ba1ad",
+      "digest": "50090f0b32dba25f643adaab9b0f7d68e024243289b32161e90d07e333283e8d",
+      "files": 2
+    },
+    {
+      "id": "turnstile-spin",
+      "description": "Set up, repair, or migrate to Cloudflare Turnstile bot verification in an existing frontend and backend, including server-side Siteverify",
+      "publisher": "cloudflare",
+      "repo": "cloudflare/skills",
+      "path": "skills/turnstile-spin",
+      "commit": "632f781b4a1f889050af7dbf70e83375135ba1ad",
+      "digest": "c8401366a1e2a2063760f253c231bac9da2fca1315405eb32f5dc80c33210130",
+      "files": 15,
       "scripts": [
-        "scripts/connections.py",
-        "scripts/evaluation.py"
+        "scripts/auth-probe.sh",
+        "scripts/persist-skill.sh",
+        "scripts/validate.sh",
+        "scripts/widget-create.sh",
+        "tests/test_persist_skill.py"
       ]
     },
     {
-      "id": "skill-creator",
-      "description": "Create new skills, modify and improve existing skills, and measure skill performance",
-      "publisher": "anthropic",
-      "repo": "anthropics/skills",
-      "path": "skills/skill-creator",
-      "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
-      "digest": "e7826037d6647575bb3d659f787ab41f39218f82c8d39de74058c77008bd9dda",
-      "files": 18,
+      "id": "web-perf",
+      "description": "Audit, diagnose, or optimize website loading and interaction performance, Core Web Vitals, and Lighthouse performance scores",
+      "publisher": "cloudflare",
+      "repo": "cloudflare/skills",
+      "path": "skills/web-perf",
+      "commit": "632f781b4a1f889050af7dbf70e83375135ba1ad",
+      "digest": "0624977157993c62e02be4df949e9926da048acc7b36737c43917a1aa5d09d87",
+      "files": 2
+    },
+    {
+      "id": "workers-best-practices",
+      "description": "Cloudflare Workers best practices for production applications",
+      "publisher": "cloudflare",
+      "repo": "cloudflare/skills",
+      "path": "skills/workers-best-practices",
+      "commit": "632f781b4a1f889050af7dbf70e83375135ba1ad",
+      "digest": "ad665e5cc5a7d2c99ec9c905fb42f842ee708c3765c7fa9d4cdeb165de2dece9",
+      "files": 5
+    },
+    {
+      "id": "workers-development",
+      "description": "Run, inspect, and debug Cloudflare Workers during local development with cf dev, wrangler dev, or the Cloudflare Vite plugin, using Local..",
+      "publisher": "cloudflare",
+      "repo": "cloudflare/skills",
+      "path": "skills/workers-development",
+      "commit": "632f781b4a1f889050af7dbf70e83375135ba1ad",
+      "digest": "5c28533202e1ee2726237bf9990b1c62eae543296eb053997f164225933c80da",
+      "files": 2
+    },
+    {
+      "id": "workers-profiling",
+      "description": "Profile or debug CPU usage and memory allocation in deployed Cloudflare Workers and Durable Objects",
+      "publisher": "cloudflare",
+      "repo": "cloudflare/skills",
+      "path": "skills/workers-profiling",
+      "commit": "632f781b4a1f889050af7dbf70e83375135ba1ad",
+      "digest": "60f4b8768c488a7c27191bcffb018521a24d4d20f1ea426ccba465e10a05fe9a",
+      "files": 2
+    },
+    {
+      "id": "wrangler",
+      "description": "Run or troubleshoot Wrangler CLI commands in existing projects that still have a wrangler.jsonc, wrangler.json, or wrangler.toml file, in..",
+      "publisher": "cloudflare",
+      "repo": "cloudflare/skills",
+      "path": "skills/wrangler",
+      "commit": "632f781b4a1f889050af7dbf70e83375135ba1ad",
+      "digest": "25edfd4759dedc5e6ed8e00668eb4512acb0e9aa61fd20979103d2bf3bd41c6b",
+      "files": 2
+    },
+    {
+      "id": "eas-app-stores",
+      "description": "Build and submit iOS and Android apps with EAS to TestFlight, the App Store, or Google Play",
+      "publisher": "expo",
+      "repo": "expo/skills",
+      "path": "plugins/expo/skills/eas-app-stores",
+      "commit": "759923e0f388dbdab41d014a47fbf87a74bf6621",
+      "digest": "62a77c5e28f5cd373a5ea7e4112c070eb202b31c57b0280e7c13d14f7e57e3bb",
+      "files": 9,
       "scripts": [
-        "eval-viewer/generate_review.py",
-        "scripts/__init__.py",
-        "scripts/aggregate_benchmark.py",
-        "scripts/generate_report.py",
-        "scripts/improve_description.py",
-        "scripts/package_skill.py",
-        "scripts/quick_validate.py",
-        "scripts/run_eval.py",
-        "scripts/run_loop.py",
-        "scripts/utils.py"
+        "scripts/status-summary.cjs"
       ]
     },
     {
-      "id": "claude-api",
-      "description": "|-",
-      "publisher": "anthropic",
-      "repo": "anthropics/skills",
-      "path": "skills/claude-api",
-      "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
-      "digest": "a1aec0eb1c0a561154f1af44305662922d73e00e10bd58739e5f9631d77919af",
-      "files": 117,
-      "scripts": [
-        "shared/evals/report/build-report-lite.mjs",
-        "shared/evals/report/runner-scaffold.mjs",
-        "shared/latency-optimization/latency_probe.py",
-        "shared/preserved-thinking-migration/drop_block_probe.py",
-        "shared/preserved-thinking-migration/prefix_diff.py"
-      ]
+      "id": "eas-hosting",
+      "description": "Deploy Expo websites and Expo Router API routes to EAS Hosting - export the web bundle, deploy to production or PR preview URLs, manage e..",
+      "publisher": "expo",
+      "repo": "expo/skills",
+      "path": "plugins/expo/skills/eas-hosting",
+      "commit": "759923e0f388dbdab41d014a47fbf87a74bf6621",
+      "digest": "99566b0dc52bca0d189c5bfebd9465d497c887a12363ec85c772d567881f9028",
+      "files": 2
     },
     {
-      "id": "web-artifacts-builder",
-      "description": "Suite of tools for creating elaborate, multi-component claude.ai HTML artifacts using modern frontend web technologies (React, Tailwind C..",
-      "publisher": "anthropic",
-      "repo": "anthropics/skills",
-      "path": "skills/web-artifacts-builder",
-      "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
-      "digest": "5371de878ace409718a3238eedf9c58cedaa6fb5d58eefe4b705eea871ab3707",
-      "files": 5,
-      "scripts": [
-        "scripts/bundle-artifact.sh",
-        "scripts/init-artifact.sh"
-      ]
+      "id": "eas-observe",
+      "description": "Use for anything related to EAS Observe - adding `expo-observe` to an Expo project (ObserveRoot/AppMetricsRoot, markInteractive, useObser..",
+      "publisher": "expo",
+      "repo": "expo/skills",
+      "path": "plugins/expo/skills/eas-observe",
+      "commit": "759923e0f388dbdab41d014a47fbf87a74bf6621",
+      "digest": "dc45c0fa1938567757b1745cd67606cda710a680dbe31a6073efa73390342813",
+      "files": 7
     },
     {
-      "id": "algorithmic-art",
-      "description": "Creating algorithmic art using p5.js with seeded randomness and interactive parameter exploration",
-      "publisher": "anthropic",
-      "repo": "anthropics/skills",
-      "path": "skills/algorithmic-art",
-      "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
-      "digest": "d9374a61e9b8adb8049aee4d22e373429f85715d373d3dc1ba2f26e82afa2073",
+      "id": "eas-simulator",
+      "description": "Run, control, and inspect apps on remote iOS simulators or Android emulators with Expo Simulators (EAS Simulator)",
+      "publisher": "expo",
+      "repo": "expo/skills",
+      "path": "plugins/expo/skills/eas-simulator",
+      "commit": "759923e0f388dbdab41d014a47fbf87a74bf6621",
+      "digest": "c5950b423b2a648dec177cdf4f953d166ac0132056c988ff6b98060ef94a6d02",
+      "files": 11
+    },
+    {
+      "id": "eas-update",
+      "description": "Configure and use EAS Update for over-the-air JavaScript and asset updates with expo-updates and EAS CLI",
+      "publisher": "expo",
+      "repo": "expo/skills",
+      "path": "plugins/expo/skills/eas-update",
+      "commit": "759923e0f388dbdab41d014a47fbf87a74bf6621",
+      "digest": "43187f23860fd399074690da23db3fa2bca2d7d6d6b59cb63c55cfb342ceb305",
+      "files": 2
+    },
+    {
+      "id": "eas-update-insights",
+      "description": "Check the health of published EAS Update: crash rates, install/launch counts, unique users, payload size, and the split between embedded..",
+      "publisher": "expo",
+      "repo": "expo/skills",
+      "path": "plugins/expo/skills/eas-update-insights",
+      "commit": "759923e0f388dbdab41d014a47fbf87a74bf6621",
+      "digest": "01f517f3a2659f6f1265bc26467b1f8b2529731b1bf1e975665a787b34bb343e",
+      "files": 4
+    },
+    {
+      "id": "eas-workflows",
+      "description": "Helps understand and write EAS workflow YAML files for Expo projects",
+      "publisher": "expo",
+      "repo": "expo/skills",
+      "path": "plugins/expo/skills/eas-workflows",
+      "commit": "759923e0f388dbdab41d014a47fbf87a74bf6621",
+      "digest": "94b8759aa8d1dc4a0793ce28996f9c0b946cd91314fe381d7d6c41d1329e5589",
       "files": 4,
       "scripts": [
-        "templates/generator_template.js"
+        "scripts/fetch.js"
       ]
     },
     {
-      "id": "canvas-design",
-      "description": "Create beautiful visual art in .png and .pdf documents using design philosophy",
+      "id": "expo-animation",
+      "description": "Build animations in React Native and Expo, making the decisions in the order that determines whether they feel right — should it animate,..",
+      "publisher": "expo",
+      "repo": "expo/skills",
+      "path": "plugins/expo/skills/expo-animation",
+      "commit": "759923e0f388dbdab41d014a47fbf87a74bf6621",
+      "digest": "3c9169e54bbee048869339240ea041ffd7e3d9d72c7a4398ca5ecb1a57d40d96",
+      "files": 4
+    },
+    {
+      "id": "expo-app-clip",
+      "description": "Add an iOS App Clip target to an Expo app",
+      "publisher": "expo",
+      "repo": "expo/skills",
+      "path": "plugins/expo/skills/expo-app-clip",
+      "commit": "759923e0f388dbdab41d014a47fbf87a74bf6621",
+      "digest": "e061c75048fb6459439ffaa3679f17d70afb8bb74cf2f61d9cc38f1f3c8af102",
+      "files": 3
+    },
+    {
+      "id": "expo-brownfield",
+      "description": "Integrate Expo and React Native into an existing native iOS or Android app",
+      "publisher": "expo",
+      "repo": "expo/skills",
+      "path": "plugins/expo/skills/expo-brownfield",
+      "commit": "759923e0f388dbdab41d014a47fbf87a74bf6621",
+      "digest": "583fa3fe7b95c97657b60bc6d899b98b4d275888af4b16f7d214c2b2df82fd0b",
+      "files": 8
+    },
+    {
+      "id": "expo-data-fetching",
+      "description": "Implement or debug data fetching in Expo apps",
+      "publisher": "expo",
+      "repo": "expo/skills",
+      "path": "plugins/expo/skills/expo-data-fetching",
+      "commit": "759923e0f388dbdab41d014a47fbf87a74bf6621",
+      "digest": "9a1c635cb5fa825f10e711991a49e6c0a42b31ed6b47ee52b40c8af56ec317ac",
+      "files": 4
+    },
+    {
+      "id": "expo-design-system",
+      "description": "Create or extend an Expo app's theme, design tokens, and reusable component conventions",
+      "publisher": "expo",
+      "repo": "expo/skills",
+      "path": "plugins/expo/skills/expo-design-system",
+      "commit": "759923e0f388dbdab41d014a47fbf87a74bf6621",
+      "digest": "ec6c79759c1a9ba386299ba08546fad6f905715f6d13d769ba9f65327e76a802",
+      "files": 4
+    },
+    {
+      "id": "expo-dev-client",
+      "description": "Build and distribute Expo development clients locally or via TestFlight for internal testing",
+      "publisher": "expo",
+      "repo": "expo/skills",
+      "path": "plugins/expo/skills/expo-dev-client",
+      "commit": "759923e0f388dbdab41d014a47fbf87a74bf6621",
+      "digest": "f46c84e9844b4523a31fa34c9073e0d7399eaa6a8a06b20098cb54901ecd60e8",
+      "files": 2
+    },
+    {
+      "id": "expo-dom",
+      "description": "Use Expo DOM components to run web code in a webview on native and as-is on web",
+      "publisher": "expo",
+      "repo": "expo/skills",
+      "path": "plugins/expo/skills/expo-dom",
+      "commit": "759923e0f388dbdab41d014a47fbf87a74bf6621",
+      "digest": "51af3ef6f23093bc3a8ee61aaf435109504e2f69913489f25b3402a742aa6c2a",
+      "files": 2
+    },
+    {
+      "id": "expo-examples",
+      "description": "Expo's official example projects - the expo/examples repo of ~70 `with-*` integrations (Stripe, Clerk, Supabase, OpenAI, maps, Reanimated..",
+      "publisher": "expo",
+      "repo": "expo/skills",
+      "path": "plugins/expo/skills/expo-examples",
+      "commit": "759923e0f388dbdab41d014a47fbf87a74bf6621",
+      "digest": "ba29b1bb002fd999d3488ccdf16c665187659487d38185c1f2a9ff2efb1f8845",
+      "files": 3
+    },
+    {
+      "id": "expo-module",
+      "description": "Guide for creating and writing Expo native modules and views using the Expo Modules API (Swift, Kotlin, TypeScript)",
+      "publisher": "expo",
+      "repo": "expo/skills",
+      "path": "plugins/expo/skills/expo-module",
+      "commit": "759923e0f388dbdab41d014a47fbf87a74bf6621",
+      "digest": "81d4885ffb48436817506809b9d0e9812c61cacddb2aaa0715224505bacc903b",
+      "files": 8
+    },
+    {
+      "id": "expo-native-ui",
+      "description": "Build beautiful, native-feeling Expo screens",
+      "publisher": "expo",
+      "repo": "expo/skills",
+      "path": "plugins/expo/skills/expo-native-ui",
+      "commit": "759923e0f388dbdab41d014a47fbf87a74bf6621",
+      "digest": "0d7ca5ba762307cbc258bf340c338f88a0bc758d796746bf85a5cb8b8c9c35cb",
+      "files": 9
+    },
+    {
+      "id": "expo-overview",
+      "description": "Entry point for Expo and EAS tasks",
+      "publisher": "expo",
+      "repo": "expo/skills",
+      "path": "plugins/expo/skills/expo-overview",
+      "commit": "759923e0f388dbdab41d014a47fbf87a74bf6621",
+      "digest": "10987304594bbcd4827913a0857dc2f08b47c14445ef7a569b03fd4a2b3ff7d0",
+      "files": 3
+    },
+    {
+      "id": "expo-project-structure",
+      "description": "Folder structure for a new Expo app",
+      "publisher": "expo",
+      "repo": "expo/skills",
+      "path": "plugins/expo/skills/expo-project-structure",
+      "commit": "759923e0f388dbdab41d014a47fbf87a74bf6621",
+      "digest": "2d9d41041e84e5c0c16a8bfc26ec87fd316f792586ca29dfdce94b2ad7c1306d",
+      "files": 2
+    },
+    {
+      "id": "expo-router",
+      "description": "Navigation and routing for Expo Router",
+      "publisher": "expo",
+      "repo": "expo/skills",
+      "path": "plugins/expo/skills/expo-router",
+      "commit": "759923e0f388dbdab41d014a47fbf87a74bf6621",
+      "digest": "ac0d302631ddbfa6b4f1393901b999cb837d1b484999379f46188f53f71bf760",
+      "files": 8
+    },
+    {
+      "id": "expo-ui",
+      "description": "Build native UI with the @expo/ui package: real SwiftUI on iOS and Jetpack Compose on Android",
+      "publisher": "expo",
+      "repo": "expo/skills",
+      "path": "plugins/expo/skills/expo-ui",
+      "commit": "759923e0f388dbdab41d014a47fbf87a74bf6621",
+      "digest": "f872bcab9b1ecb310d5bae72d1c73c71054e7e557eb15f50c1491494747a3e7c",
+      "files": 7,
+      "scripts": [
+        "scripts/list-components.js"
+      ]
+    },
+    {
+      "id": "expo-upgrade",
+      "description": "Guidelines for upgrading Expo SDK versions and fixing dependency issues",
+      "publisher": "expo",
+      "repo": "expo/skills",
+      "path": "plugins/expo/skills/expo-upgrade",
+      "commit": "759923e0f388dbdab41d014a47fbf87a74bf6621",
+      "digest": "69eb7778765399056cbf8d20b877012af083700f241f4ec61f5293648e1a5ace",
+      "files": 12
+    },
+    {
+      "id": "expo-web-to-native",
+      "description": "Migrate an existing web React app to a native iOS/Android app with Expo",
+      "publisher": "expo",
+      "repo": "expo/skills",
+      "path": "plugins/expo/skills/expo-web-to-native",
+      "commit": "759923e0f388dbdab41d014a47fbf87a74bf6621",
+      "digest": "0518b2f564d0366d4a148687228dc2af62b5b14a8a20433a617fcb72a16a0b0c",
+      "files": 6
+    },
+    {
+      "id": "extension-to-functions-codebase",
+      "description": "Skill for converting an installed Firebase Extension (or extension source) into a standalone Cloud Functions for Firebase codebase or pub..",
+      "publisher": "firebase",
+      "repo": "firebase/agent-skills",
+      "path": "skills/extension-to-functions-codebase",
+      "commit": "6bacac67107360520b53232f54c1cd44e373a813",
+      "digest": "6a8662c8214ebb4b69ba1f47f48d27e3976018214d12fa505220cbe8df05a758",
+      "files": 4
+    },
+    {
+      "id": "firebase-ai-logic-basics",
+      "description": "Integrates Firebase AI Logic (formerly Vertex AI for Firebase) into mobile and web apps (Android, iOS, Web, and Flutter) to call Gemini m..",
+      "publisher": "firebase",
+      "repo": "firebase/agent-skills",
+      "path": "skills/firebase-ai-logic-basics",
+      "commit": "6bacac67107360520b53232f54c1cd44e373a813",
+      "digest": "b6fe0e16cdde932bc1bf9f28e0527512329365c0fd97b6b463981aab358f6ee6",
+      "files": 15
+    },
+    {
+      "id": "firebase-analytics",
+      "description": "Comprehensive guide for Google Analytics for Firebase (GA4F), including base setup, SDK initialization, screen tracking, and event loggin..",
+      "publisher": "firebase",
+      "repo": "firebase/agent-skills",
+      "path": "skills/firebase-analytics",
+      "commit": "6bacac67107360520b53232f54c1cd44e373a813",
+      "digest": "e9f64bfa019033d3732896ec2a77f9fefe5dfe71f7546ad69691c153c260738c",
+      "files": 5
+    },
+    {
+      "id": "firebase-app-hosting-basics",
+      "description": "Deploys and manages full-stack web applications (Next.js, Angular) with Server-Side Rendering (SSR) using Firebase App Hosting",
+      "publisher": "firebase",
+      "repo": "firebase/agent-skills",
+      "path": "skills/firebase-app-hosting-basics",
+      "commit": "6bacac67107360520b53232f54c1cd44e373a813",
+      "digest": "a2af08f0d01fb877724fb004aa2ddcbec59a9e2dc85731d2401be23394609d7c",
+      "files": 3
+    },
+    {
+      "id": "firebase-auth-basics",
+      "description": "Guide for setting up and using Firebase Authentication",
+      "publisher": "firebase",
+      "repo": "firebase/agent-skills",
+      "path": "skills/firebase-auth-basics",
+      "commit": "6bacac67107360520b53232f54c1cd44e373a813",
+      "digest": "0157f4e33b59440cf5d58d3f8c21f656f2acc953fb78a54147a78a765d7b7c60",
+      "files": 6
+    },
+    {
+      "id": "firebase-basics",
+      "description": "Provides foundational Firebase CLI setup, CLI installation, version checks (`firebase-tools@latest --version`), CLI login (including --no..",
+      "publisher": "firebase",
+      "repo": "firebase/agent-skills",
+      "path": "skills/firebase-basics",
+      "commit": "6bacac67107360520b53232f54c1cd44e373a813",
+      "digest": "00d70602b976a5574e0f19751d6463e97164ea1138becc6403a35ba1996b3c53",
+      "files": 20
+    },
+    {
+      "id": "firebase-crashlytics",
+      "description": "Comprehensive guide for Firebase Crashlytics on Android, iOS, and Web (Public Preview), including provisioning, SDK setup, and crash/erro..",
+      "publisher": "firebase",
+      "repo": "firebase/agent-skills",
+      "path": "skills/firebase-crashlytics",
+      "commit": "6bacac67107360520b53232f54c1cd44e373a813",
+      "digest": "9fd30562e1a38104ce194b131a409b952093c01cf9b216eb746dd1047cc287ed",
+      "files": 4
+    },
+    {
+      "id": "firebase-data-connect-basics",
+      "description": "Builds and deploys Firebase SQL Connect (aka Firebase Data Connect) backends with PostgreSQL securely",
+      "publisher": "firebase",
+      "repo": "firebase/agent-skills",
+      "path": "skills/firebase-data-connect-basics",
+      "commit": "6bacac67107360520b53232f54c1cd44e373a813",
+      "digest": "31b4cbef69681120b64d809dbbfe34160fc87959d496263f152f0a4f9200c5d1",
+      "files": 17
+    },
+    {
+      "id": "firebase-firestore",
+      "description": "Sets up, manages, queries, and configures Cloud Firestore databases (Standard/Enterprise edition), including data modeling, security rule..",
+      "publisher": "firebase",
+      "repo": "firebase/agent-skills",
+      "path": "skills/firebase-firestore",
+      "commit": "6bacac67107360520b53232f54c1cd44e373a813",
+      "digest": "5b0b4da0cbddc74a8578f7e5e3633d60dcd3c669a6202b7946b52fe7f26aee19",
+      "files": 15
+    },
+    {
+      "id": "firebase-hosting-basics",
+      "description": "Deploys and configures classic Firebase Hosting for static websites, single-page apps (SPAs), and microservices",
+      "publisher": "firebase",
+      "repo": "firebase/agent-skills",
+      "path": "skills/firebase-hosting-basics",
+      "commit": "6bacac67107360520b53232f54c1cd44e373a813",
+      "digest": "de07188ba415369627f161c47991a3fcba182a0432c2b228f371d27b048e938e",
+      "files": 3
+    },
+    {
+      "id": "firebase-remote-config-basics",
+      "description": "Manages Firebase Remote Config templates, feature flags, loading strategies, and SDKs (Android, iOS)",
+      "publisher": "firebase",
+      "repo": "firebase/agent-skills",
+      "path": "skills/firebase-remote-config-basics",
+      "commit": "6bacac67107360520b53232f54c1cd44e373a813",
+      "digest": "83f713e8c9fa1ddfa7acb546cf740df03c4ac0ec62aa8f94e8572a64995f0da3",
+      "files": 3
+    },
+    {
+      "id": "firebase-security-rules-auditor",
+      "description": "Audits Firebase (Firestore, Cloud Storage) security rules for vulnerabilities, privilege escalation, role bypasses, create vs update inco..",
+      "publisher": "firebase",
+      "repo": "firebase/agent-skills",
+      "path": "skills/firebase-security-rules-auditor",
+      "commit": "6bacac67107360520b53232f54c1cd44e373a813",
+      "digest": "00f9be43fdd538a4c356b7814de5581d927d5597e782bb213232a632577d1bce",
+      "files": 1
+    },
+    {
+      "id": "firebase-ssr",
+      "description": "Guides using the Firebase JS SDK in Server-Side Rendering (SSR) environments with per-request isolation, server-to-client serialization,..",
+      "publisher": "firebase",
+      "repo": "firebase/agent-skills",
+      "path": "skills/firebase-ssr",
+      "commit": "6bacac67107360520b53232f54c1cd44e373a813",
+      "digest": "28f49f1f144fd5cae93f85b01e0c53366bbc37613ff1e56fce52bb8994f7f3db",
+      "files": 5
+    },
+    {
+      "id": "firestore-rules-creation",
+      "description": "Designs, authors, refactors, and hardens production-grade Cloud Firestore Security Rules (firestore.rules)",
+      "publisher": "firebase",
+      "repo": "firebase/agent-skills",
+      "path": "skills/firestore-rules-creation",
+      "commit": "6bacac67107360520b53232f54c1cd44e373a813",
+      "digest": "e9939838b1a0ff3ebc5d4cc8414a19e7b90f733fed0997ad368dcce74fe16ee6",
+      "files": 1
+    },
+    {
+      "id": "xcode-project-setup",
+      "description": "Safely modifies Xcode projects (.pbxproj) to add Swift Packages and link files",
+      "publisher": "firebase",
+      "repo": "firebase/agent-skills",
+      "path": "skills/xcode-project-setup",
+      "commit": "6bacac67107360520b53232f54c1cd44e373a813",
+      "digest": "de827d2b5d1718aae8718f40cedaf01ac59a119661ea9ca2526f8a28803c4f43",
+      "files": 5
+    },
+    {
+      "id": "dart-add-unit-test",
+      "description": "Write and organize unit tests for functions, methods, and classes using `package:test`",
+      "publisher": "flutter",
+      "repo": "flutter/agent-plugins",
+      "path": "skills/dart-add-unit-test",
+      "commit": "4525385100af3536abbe04230bcf2fea265ae56d",
+      "digest": "8b5115b8b5cfb2599c053ae633ae73a44840fb307461c331611639807aa08d96",
+      "files": 1
+    },
+    {
+      "id": "dart-build-cli-app",
+      "description": "Architectural patterns, entrypoint structure, exit codes, stream routing, and subprocess spawning for Dart command-line interface (CLI) a..",
+      "publisher": "flutter",
+      "repo": "flutter/agent-plugins",
+      "path": "skills/dart-build-cli-app",
+      "commit": "4525385100af3536abbe04230bcf2fea265ae56d",
+      "digest": "1412b9b5f0a43d7247fb61a396d3bea432b76666658456ce31d741deec6ab15b",
+      "files": 5
+    },
+    {
+      "id": "dart-collect-coverage",
+      "description": "Collect coverage using the coverage packge and create an LCOV report",
+      "publisher": "flutter",
+      "repo": "flutter/agent-plugins",
+      "path": "skills/dart-collect-coverage",
+      "commit": "4525385100af3536abbe04230bcf2fea265ae56d",
+      "digest": "4ac0720ef86b2f20e00d913bf2377d2aba0e55f413ab60c2aa64e6c2b79bc290",
+      "files": 1
+    },
+    {
+      "id": "dart-fix-runtime-errors",
+      "description": "Uses get_runtime_errors and lsp to fetch an active stack trace, locate the failing line, apply a fix, and verify resolution via hot_reload",
+      "publisher": "flutter",
+      "repo": "flutter/agent-plugins",
+      "path": "skills/dart-fix-runtime-errors",
+      "commit": "4525385100af3536abbe04230bcf2fea265ae56d",
+      "digest": "33f443e04c55954e0232562dbbb5a73d62e3228ff1b01704faa5ab023d652551",
+      "files": 1
+    },
+    {
+      "id": "dart-generate-test-mocks",
+      "description": "Define and generate mock objects for external dependencies using `package:mockito` and `build_runner`",
+      "publisher": "flutter",
+      "repo": "flutter/agent-plugins",
+      "path": "skills/dart-generate-test-mocks",
+      "commit": "4525385100af3536abbe04230bcf2fea265ae56d",
+      "digest": "601186fc10362d63c289e066dabad4b6f756a6d6da7a9bfbe0bbe8433d76700d",
+      "files": 1
+    },
+    {
+      "id": "dart-migrate-to-checks-package",
+      "description": "Replace the usage of `expect` and similar functions from `package:matcher` to `package:checks` equivalents",
+      "publisher": "flutter",
+      "repo": "flutter/agent-plugins",
+      "path": "skills/dart-migrate-to-checks-package",
+      "commit": "4525385100af3536abbe04230bcf2fea265ae56d",
+      "digest": "eadc9dbeebdbf61e406ab9d214554782dcff2431efbc5f57d779c22715837af2",
+      "files": 1
+    },
+    {
+      "id": "dart-resolve-package-conflicts",
+      "description": "Workflow for fixing package version conflicts",
+      "publisher": "flutter",
+      "repo": "flutter/agent-plugins",
+      "path": "skills/dart-resolve-package-conflicts",
+      "commit": "4525385100af3536abbe04230bcf2fea265ae56d",
+      "digest": "f573477cc16dc91f17df598c04ef1949e94a809a115d72f7014ec34dcc19eb71",
+      "files": 1
+    },
+    {
+      "id": "dart-run-static-analysis",
+      "description": "Execute `dart analyze` to identify warnings and errors, and use `dart fix --apply` to automatically resolve mechanical lint issues",
+      "publisher": "flutter",
+      "repo": "flutter/agent-plugins",
+      "path": "skills/dart-run-static-analysis",
+      "commit": "4525385100af3536abbe04230bcf2fea265ae56d",
+      "digest": "e5c24b164f869cae33a17e18f22f504cc51b05784aaa9b9dce21f227fb3a28dc",
+      "files": 1
+    },
+    {
+      "id": "dart-setup-ffi-assets",
+      "description": "Guides agents in compiling and packaging C/C++ source code into dynamic or static libraries (Code Assets) using Dart's Native Assets hook..",
+      "publisher": "flutter",
+      "repo": "flutter/agent-plugins",
+      "path": "skills/dart-setup-ffi-assets",
+      "commit": "4525385100af3536abbe04230bcf2fea265ae56d",
+      "digest": "77ffe4be4100b756979bb96b38a1362f3f87f4e9f7b58a7060210e818dbcceba",
+      "files": 1
+    },
+    {
+      "id": "dart-use-doc-examples",
+      "description": "How to inject external code examples into Dartdoc using the {@example} directive, and how to filter those files using #hide, #region, and..",
+      "publisher": "flutter",
+      "repo": "flutter/agent-plugins",
+      "path": "skills/dart-use-doc-examples",
+      "commit": "4525385100af3536abbe04230bcf2fea265ae56d",
+      "digest": "c33bf6c2229873bc9e8529bfd1d93b8c97ad8b179172514bd0b027bbde677b9c",
+      "files": 1
+    },
+    {
+      "id": "dart-use-ffigen",
+      "description": "Guide agents to use `package:ffigen` to automatically generate FFI bindings instead of writing them manually",
+      "publisher": "flutter",
+      "repo": "flutter/agent-plugins",
+      "path": "skills/dart-use-ffigen",
+      "commit": "4525385100af3536abbe04230bcf2fea265ae56d",
+      "digest": "24c1e11302054e23dae776f1027d5f097025926ffed96b4c75fac2301f9f1f29",
+      "files": 1
+    },
+    {
+      "id": "dart-use-path-package",
+      "description": "Cross-platform file and directory path manipulation, segment splitting, extension extraction, and context conversion using `package:path`..",
+      "publisher": "flutter",
+      "repo": "flutter/agent-plugins",
+      "path": "skills/dart-use-path-package",
+      "commit": "4525385100af3536abbe04230bcf2fea265ae56d",
+      "digest": "2722fbe7ce20ccd37905f277265fa148fd1260d2428703e96e23332ac5b3f80f",
+      "files": 3
+    },
+    {
+      "id": "dart-use-pattern-matching",
+      "description": "Applies Dart 3 pattern matching, switch expressions, and destructuring idiomatically to validate data schemas, handle algebraic data type..",
+      "publisher": "flutter",
+      "repo": "flutter/agent-plugins",
+      "path": "skills/dart-use-pattern-matching",
+      "commit": "4525385100af3536abbe04230bcf2fea265ae56d",
+      "digest": "b436ae03bb528537ff9569061daffe99a945ca7205bf80b15b666976b363e008",
+      "files": 2
+    },
+    {
+      "id": "dart-use-primary-constructors",
+      "description": "Help users write syntactically and semantically correct primary constructors in Dart, and migrate/use the new constructor syntax, empty-b..",
+      "publisher": "flutter",
+      "repo": "flutter/agent-plugins",
+      "path": "skills/dart-use-primary-constructors",
+      "commit": "4525385100af3536abbe04230bcf2fea265ae56d",
+      "digest": "045dff786e1304a6d19eb297fc6a4f2ff685841f6deb9daa9add95264c214a5a",
+      "files": 1
+    },
+    {
+      "id": "dart-write-documentation",
+      "description": "Rules and formatting guidelines for writing Dart /// API documentation and doc comments",
+      "publisher": "flutter",
+      "repo": "flutter/agent-plugins",
+      "path": "skills/dart-write-documentation",
+      "commit": "4525385100af3536abbe04230bcf2fea265ae56d",
+      "digest": "19902897c3e11ba324317f5c2a7687c14a61a469cf27b398effa8eeb83b250ad",
+      "files": 1
+    },
+    {
+      "id": "flutter-add-integration-test",
+      "description": "Configures Flutter Driver for app interaction and converts MCP actions into permanent integration tests",
+      "publisher": "flutter",
+      "repo": "flutter/agent-plugins",
+      "path": "skills/flutter-add-integration-test",
+      "commit": "4525385100af3536abbe04230bcf2fea265ae56d",
+      "digest": "c2c2f4aa016189ea5c7a707ce44bf625bf59908907fda26f5ae14adb170c8a37",
+      "files": 1
+    },
+    {
+      "id": "flutter-add-widget-preview",
+      "description": "Adds interactive widget previews to the project using the previews.dart system",
+      "publisher": "flutter",
+      "repo": "flutter/agent-plugins",
+      "path": "skills/flutter-add-widget-preview",
+      "commit": "4525385100af3536abbe04230bcf2fea265ae56d",
+      "digest": "f7c0cbfdfc7597362cbf00273be0fb604915c10ce7289af693fc22655951f276",
+      "files": 1
+    },
+    {
+      "id": "flutter-add-widget-test",
+      "description": "Implement a component-level test using `WidgetTester` to verify UI rendering and user interactions (tapping, scrolling, entering text)",
+      "publisher": "flutter",
+      "repo": "flutter/agent-plugins",
+      "path": "skills/flutter-add-widget-test",
+      "commit": "4525385100af3536abbe04230bcf2fea265ae56d",
+      "digest": "5500c318ef4644ec693a27dbcdbfdd9c174ede4e01cad6b11fee7d8b1ff654c8",
+      "files": 1
+    },
+    {
+      "id": "flutter-apply-architecture-best-practices",
+      "description": "Architects a Flutter application using the recommended layered approach (UI, Logic, Data)",
+      "publisher": "flutter",
+      "repo": "flutter/agent-plugins",
+      "path": "skills/flutter-apply-architecture-best-practices",
+      "commit": "4525385100af3536abbe04230bcf2fea265ae56d",
+      "digest": "47f8c4ebeb39bfeebf3439c483e72942767f4c000ab986263e9a13d6b98f6b4b",
+      "files": 1
+    },
+    {
+      "id": "flutter-build-responsive-layout",
+      "description": "Use `LayoutBuilder`, `MediaQuery`, or `Expanded/Flexible` to create a layout that adapts to different screen sizes",
+      "publisher": "flutter",
+      "repo": "flutter/agent-plugins",
+      "path": "skills/flutter-build-responsive-layout",
+      "commit": "4525385100af3536abbe04230bcf2fea265ae56d",
+      "digest": "ee7fa9b801b7b5e5a30b5ae6f2218b5ca6638a241cb3669eb148c33c2d5ac4ab",
+      "files": 1
+    },
+    {
+      "id": "flutter-fix-layout-issues",
+      "description": "Fixes Flutter layout errors (overflows, unbounded constraints) using Dart and Flutter MCP tools",
+      "publisher": "flutter",
+      "repo": "flutter/agent-plugins",
+      "path": "skills/flutter-fix-layout-issues",
+      "commit": "4525385100af3536abbe04230bcf2fea265ae56d",
+      "digest": "e8708452152cbe37df9d02a50687f02ee56c9626582ae5f26eb6c7173094f7b7",
+      "files": 1
+    },
+    {
+      "id": "flutter-implement-json-serialization",
+      "description": "Create model classes with `fromJson` and `toJson` methods using `dart:convert`",
+      "publisher": "flutter",
+      "repo": "flutter/agent-plugins",
+      "path": "skills/flutter-implement-json-serialization",
+      "commit": "4525385100af3536abbe04230bcf2fea265ae56d",
+      "digest": "7e900c292fc38302b542b74f028a3d7fc685350bbe8895643e36cd63c9632b53",
+      "files": 1
+    },
+    {
+      "id": "flutter-setup-declarative-routing",
+      "description": "Configure `MaterialApp.router` using a package like `go_router` for advanced URL-based navigation",
+      "publisher": "flutter",
+      "repo": "flutter/agent-plugins",
+      "path": "skills/flutter-setup-declarative-routing",
+      "commit": "4525385100af3536abbe04230bcf2fea265ae56d",
+      "digest": "bc7017a4bb4e07cf9a0c2b9ecb0cb759a7333914c5bb21fab4685d291a649047",
+      "files": 1
+    },
+    {
+      "id": "flutter-setup-localization",
+      "description": "Add `flutter_localizations` and `intl` dependencies, enable \"generate true\" in `pubspec.yaml`, and create an `l10n.yaml` configuration file",
+      "publisher": "flutter",
+      "repo": "flutter/agent-plugins",
+      "path": "skills/flutter-setup-localization",
+      "commit": "4525385100af3536abbe04230bcf2fea265ae56d",
+      "digest": "341af656d47635902596295f9abdf3a572c683a64c317932fd52fe1d804423aa",
+      "files": 1
+    },
+    {
+      "id": "flutter-use-http-package",
+      "description": "Use the `http` package to execute GET, POST, PUT, or DELETE requests",
+      "publisher": "flutter",
+      "repo": "flutter/agent-plugins",
+      "path": "skills/flutter-use-http-package",
+      "commit": "4525385100af3536abbe04230bcf2fea265ae56d",
+      "digest": "32133bc32068fb2d5bc423fb6b37d56d6bbd7b2b23d158be0d0f25f18609dcf8",
+      "files": 1
+    },
+    {
+      "id": "sentry-create-alert",
+      "description": "Create Sentry alerts using the workflow engine API",
+      "publisher": "sentry",
+      "repo": "getsentry/sentry-for-ai",
+      "path": "src/skills/sentry-create-alert",
+      "commit": "0fb614728124f527c52f9e0e7ecbb93a6c1c6d3b",
+      "digest": "c503a1beab0628e926062557a26aa0d6725fb79d8c3be725d6f171ab132ee6c0",
+      "files": 1
+    },
+    {
+      "id": "sentry-debug-issue",
+      "description": "Debug and fix a Sentry issue — find it (by link, ID, or search), pull full context (stack trace, breadcrumbs, trace, logs), optionally ru..",
+      "publisher": "sentry",
+      "repo": "getsentry/sentry-for-ai",
+      "path": "src/skills/sentry-debug-issue",
+      "commit": "0fb614728124f527c52f9e0e7ecbb93a6c1c6d3b",
+      "digest": "695b1040449bff38a581ddcb074e3a9ad523cb5b7dbcee3c0304e23892e31756",
+      "files": 2
+    },
+    {
+      "id": "sentry-fix-stack-traces",
+      "description": "Make Sentry stack traces readable — upload source maps for JavaScript/TypeScript, or debug files for native and mobile (dSYM, ProGuard/R8..",
+      "publisher": "sentry",
+      "repo": "getsentry/sentry-for-ai",
+      "path": "src/skills/sentry-fix-stack-traces",
+      "commit": "0fb614728124f527c52f9e0e7ecbb93a6c1c6d3b",
+      "digest": "f5f6aa941b6c93d6ac1d7b03cdf245a51e11b6ace39281902812fae30e8d98cc",
+      "files": 2
+    },
+    {
+      "id": "sentry-get-started",
+      "description": "Guided entry point for using Sentry through your agent",
+      "publisher": "sentry",
+      "repo": "getsentry/sentry-for-ai",
+      "path": "src/skills/sentry-get-started",
+      "commit": "0fb614728124f527c52f9e0e7ecbb93a6c1c6d3b",
+      "digest": "df104a3dcd82853650166874ae45e5eb25180fd79e21a0965256b997235834e2",
+      "files": 2
+    },
+    {
+      "id": "sentry-instrument",
+      "description": "Instrument an application with Sentry — detect the platform, install and initialize the SDK if needed, and wire up any signal — error mon..",
+      "publisher": "sentry",
+      "repo": "getsentry/sentry-for-ai",
+      "path": "src/skills/sentry-instrument",
+      "commit": "0fb614728124f527c52f9e0e7ecbb93a6c1c6d3b",
+      "digest": "f0bd0e14630fce2f55915f79ddae5097588281dfd924784be1123c1e6e4a65f1",
+      "files": 2
+    },
+    {
+      "id": "sentry-otel-exporter-setup",
+      "description": "Configure the OpenTelemetry Collector with Sentry Exporter for multi-project routing and automatic project creation",
+      "publisher": "sentry",
+      "repo": "getsentry/sentry-for-ai",
+      "path": "src/skills/sentry-otel-exporter-setup",
+      "commit": "0fb614728124f527c52f9e0e7ecbb93a6c1c6d3b",
+      "digest": "ea8b23fff16934244cd89d4514bb007fa259c0445e13134b48d28996bc113a30",
+      "files": 1
+    },
+    {
+      "id": "sentry-setup-releases",
+      "description": "Set up Sentry releases and deploy tracking — tag events with a version and environment, create the release in CI with its commits, and wi..",
+      "publisher": "sentry",
+      "repo": "getsentry/sentry-for-ai",
+      "path": "src/skills/sentry-setup-releases",
+      "commit": "0fb614728124f527c52f9e0e7ecbb93a6c1c6d3b",
+      "digest": "77c2d017e82850482fc93236d01c80fa2706615ea60c0b8a4e6fae3bd4649747",
+      "files": 2
+    },
+    {
+      "id": "sentry-snapshots-cocoa",
+      "description": "Full Sentry Snapshots setup for Apple/Cocoa projects",
+      "publisher": "sentry",
+      "repo": "getsentry/sentry-for-ai",
+      "path": "src/skills/sentry-snapshots-cocoa",
+      "commit": "0fb614728124f527c52f9e0e7ecbb93a6c1c6d3b",
+      "digest": "cd18889127abaa6fa45e65dd69357c109b0460fdf45662e745e0f4a16a2f5abb",
+      "files": 7
+    },
+    {
+      "id": "gemini-api-dev",
+      "description": "Use this skill when writing code that calls the Gemini API for text generation, multi-turn chat, multimodal understanding, image generati..",
+      "publisher": "google-gemini",
+      "repo": "google-gemini/gemini-skills",
+      "path": "skills/gemini-api-dev",
+      "commit": "f4f25e3c8b55af599231b0a00f97dfd56d031cb2",
+      "digest": "ebb13bfd79a5f99c93ab16b11aa158dec5c82e1754d8c287540be543225acbec",
+      "files": 2
+    },
+    {
+      "id": "gemini-embeddings-rag",
+      "description": "Use this skill when building retrieval-augmented generation (RAG) with the Gemini API: generating and searching embeddings, choosing a ve..",
+      "publisher": "google-gemini",
+      "repo": "google-gemini/gemini-skills",
+      "path": "skills/gemini-embeddings-rag",
+      "commit": "f4f25e3c8b55af599231b0a00f97dfd56d031cb2",
+      "digest": "271c19f045c5db193817794f951790c069f2aa0f505ef1308b2fb0ea19eae80d",
+      "files": 2
+    },
+    {
+      "id": "gemini-live-api-dev",
+      "description": "Use this skill when building real-time, bidirectional audio/video streaming applications with Gemini Live 1 (gemini-live-1), Gemini Live..",
+      "publisher": "google-gemini",
+      "repo": "google-gemini/gemini-skills",
+      "path": "skills/gemini-live-api-dev",
+      "commit": "f4f25e3c8b55af599231b0a00f97dfd56d031cb2",
+      "digest": "ab3a977ca768c3168ba52ea48ba5303c24620dc649e81bb6a73870d19ba2b72c",
+      "files": 2
+    },
+    {
+      "id": "gemini-omni-flash-api",
+      "description": "Use this skill for generative video editing, text-to-video, image- and video-referenced video generation, first-frame-to-video, first-and..",
+      "publisher": "google-gemini",
+      "repo": "google-gemini/gemini-skills",
+      "path": "skills/gemini-omni-flash-api",
+      "commit": "f4f25e3c8b55af599231b0a00f97dfd56d031cb2",
+      "digest": "abc48464c9763a95e1dabe3e119a55416d18c14b3ab54ef40bab1e3712caaebd",
+      "files": 5,
+      "scripts": [
+        "scripts/upload_file.py",
+        "scripts/video/generate_video.py",
+        "scripts/video/inspect_video.py",
+        "scripts/video/prep_video.py"
+      ]
+    },
+    {
+      "id": "genie-4-live-world",
+      "description": "Use this skill when building real-time interactive world generation and simulation apps with Genie 4 (models/genie-4) over the Live Inter..",
+      "publisher": "google-gemini",
+      "repo": "google-gemini/gemini-skills",
+      "path": "skills/genie-4-live-world",
+      "commit": "f4f25e3c8b55af599231b0a00f97dfd56d031cb2",
+      "digest": "5fcb4124cebc5cf3a0db07d8b2856718b21f32734ab6ebfcb24b566bb887d364",
+      "files": 1
+    },
+    {
+      "id": "hf-cloud-aws-context-discovery",
+      "description": "Discover the user's local AWS context (active profile, region, account ID, caller identity) at the start of any AWS task",
+      "publisher": "huggingface",
+      "repo": "huggingface/skills",
+      "path": "skills/hf-cloud-aws-context-discovery",
+      "commit": "a36995947892afcd42e27f168c9d9962f54ff273",
+      "digest": "e0a8584adc9a2d0d12af57fe4561ebc505cd2c5231ea56e1abb1ae9b9bd9faa6",
+      "files": 1
+    },
+    {
+      "id": "hf-cloud-python-env-setup",
+      "description": "Set up an isolated Python environment for SageMaker / AWS work, with the right Python version and current boto3",
+      "publisher": "huggingface",
+      "repo": "huggingface/skills",
+      "path": "skills/hf-cloud-python-env-setup",
+      "commit": "a36995947892afcd42e27f168c9d9962f54ff273",
+      "digest": "f0702411dabf04c2e32a76a0984d29cbcc0f616cab6f8b44cfe778bf3b684f04",
+      "files": 4,
+      "scripts": [
+        "scripts/check_versions.py",
+        "scripts/setup_env.py"
+      ]
+    },
+    {
+      "id": "hf-cloud-sagemaker-deployment-planner",
+      "description": "Plan and coordinate the deployment of a model to Amazon SageMaker AI",
+      "publisher": "huggingface",
+      "repo": "huggingface/skills",
+      "path": "skills/hf-cloud-sagemaker-deployment-planner",
+      "commit": "a36995947892afcd42e27f168c9d9962f54ff273",
+      "digest": "3e4130a1d097437cd27355131ea2f790a9dce7b066996041ced0a70c313ec989",
+      "files": 1
+    },
+    {
+      "id": "hf-cloud-sagemaker-iam-preflight",
+      "description": "Ensure a usable SageMaker execution role exists before deploying or training",
+      "publisher": "huggingface",
+      "repo": "huggingface/skills",
+      "path": "skills/hf-cloud-sagemaker-iam-preflight",
+      "commit": "a36995947892afcd42e27f168c9d9962f54ff273",
+      "digest": "c0281c5563a8abb5933b7f3aa535f2943df2fb5248844213e2a239163b436227",
+      "files": 5,
+      "scripts": [
+        "scripts/check_role.py",
+        "scripts/create_role.py"
+      ]
+    },
+    {
+      "id": "hf-cloud-sagemaker-production-defaults",
+      "description": "Create a SageMaker endpoint (real-time, real-time scale-to-zero, or async) with autoscaling, CloudWatch alarms, and tagging enabled by de..",
+      "publisher": "huggingface",
+      "repo": "huggingface/skills",
+      "path": "skills/hf-cloud-sagemaker-production-defaults",
+      "commit": "a36995947892afcd42e27f168c9d9962f54ff273",
+      "digest": "e61e034470c7883336f066689ab3fed6c5443a15a22e6c6b626ed948980b237e",
+      "files": 8,
+      "scripts": [
+        "scripts/_common.py",
+        "scripts/deploy.py",
+        "scripts/deploy_async.py",
+        "scripts/deploy_ic.py",
+        "scripts/invoke_endpoint.py",
+        "scripts/teardown.py"
+      ]
+    },
+    {
+      "id": "hf-cloud-serving-image-selection",
+      "description": "Pick the right serving container for a SageMaker model deployment and find its current image URI",
+      "publisher": "huggingface",
+      "repo": "huggingface/skills",
+      "path": "skills/hf-cloud-serving-image-selection",
+      "commit": "a36995947892afcd42e27f168c9d9962f54ff273",
+      "digest": "082e24b2bb686f4172bc87d1c313be075c489296108d360309e8420ca219cacd",
+      "files": 3,
+      "scripts": [
+        "scripts/mirror_image.py"
+      ]
+    },
+    {
+      "id": "hf-mem",
+      "description": "Estimate the GPU memory needed to run a Hugging Face model (weights, KV cache and inference overhead) and whether it fits on given GPUs,..",
+      "publisher": "huggingface",
+      "repo": "huggingface/skills",
+      "path": "skills/hf-mem",
+      "commit": "a36995947892afcd42e27f168c9d9962f54ff273",
+      "digest": "762b4519b170cf0994a8bccdb6bfb6b19108db7a8a2e1c0bed09459b67ae0213",
+      "files": 1
+    },
+    {
+      "id": "huggingface-datasets",
+      "description": "Use this skill for Hugging Face Dataset Viewer API workflows that fetch subset/split metadata, paginate rows, search text, apply filters,..",
+      "publisher": "huggingface",
+      "repo": "huggingface/skills",
+      "path": "skills/huggingface-datasets",
+      "commit": "a36995947892afcd42e27f168c9d9962f54ff273",
+      "digest": "930944f7df9cc7e40819d5f8ec2bac5adb9831e5e7a988b3dfafbfa43187216d",
+      "files": 1
+    },
+    {
+      "id": "huggingface-gradio",
+      "description": "Build Gradio web UIs and demos in Python",
+      "publisher": "huggingface",
+      "repo": "huggingface/skills",
+      "path": "skills/huggingface-gradio",
+      "commit": "a36995947892afcd42e27f168c9d9962f54ff273",
+      "digest": "a834a35a720c0107fa8f4744363198143db5b23af504ccf68cfa0ba75f5615f7",
+      "files": 4
+    },
+    {
+      "id": "huggingface-papers",
+      "description": "Look up and read Hugging Face paper pages in markdown, and use the papers API for structured metadata such as authors, linked models/data..",
+      "publisher": "huggingface",
+      "repo": "huggingface/skills",
+      "path": "skills/huggingface-papers",
+      "commit": "a36995947892afcd42e27f168c9d9962f54ff273",
+      "digest": "459f7e69dc48f151fa745f310eab95610d90f110f1a1b378da8ed041ee7f57bd",
+      "files": 1
+    },
+    {
+      "id": "huggingface-spaces",
+      "description": "Build, deploy, and maintain applications on Hugging Face Spaces — Gradio / Docker / Static SDKs, ZeroGPU and dedicated hardware, model lo..",
+      "publisher": "huggingface",
+      "repo": "huggingface/skills",
+      "path": "skills/huggingface-spaces",
+      "commit": "a36995947892afcd42e27f168c9d9962f54ff273",
+      "digest": "25b65cf5a82a2d6442701b09cc32272f9ab77661d808f5b2a89eb81062e09dad",
+      "files": 15
+    },
+    {
+      "id": "huggingface-trackio",
+      "description": "Track and visualize ML training experiments with Trackio",
+      "publisher": "huggingface",
+      "repo": "huggingface/skills",
+      "path": "skills/huggingface-trackio",
+      "commit": "a36995947892afcd42e27f168c9d9962f54ff273",
+      "digest": "9046020686d0cee57983888ebae03aad48ce0c38e98766bc9e423be1b3dc1e79",
+      "files": 4
+    },
+    {
+      "id": "huggingface-vision-trainer",
+      "description": "Trains and fine-tunes vision models for object detection (D-FINE, RT-DETR v2, DETR, YOLOS), image classification (timm models — MobileNet..",
+      "publisher": "huggingface",
+      "repo": "huggingface/skills",
+      "path": "skills/huggingface-vision-trainer",
+      "commit": "a36995947892afcd42e27f168c9d9962f54ff273",
+      "digest": "378ec9e2b6aafdb1af0e8d28d8baefffc97e2418233a0f39308396f24901ab07",
+      "files": 12,
+      "scripts": [
+        "scripts/dataset_inspector.py",
+        "scripts/estimate_cost.py",
+        "scripts/image_classification_training.py",
+        "scripts/object_detection_training.py",
+        "scripts/sam_segmentation_training.py"
+      ]
+    },
+    {
+      "id": "huggingface-zerogpu",
+      "description": "AI demos and GPU compute with Gradio Spaces and Hugging Face Spaces ZeroGPU",
+      "publisher": "huggingface",
+      "repo": "huggingface/skills",
+      "path": "skills/huggingface-zerogpu",
+      "commit": "a36995947892afcd42e27f168c9d9962f54ff273",
+      "digest": "b8736280b87086a49b428d11be42a181a5cd632f4f103b9e90a14515811e7baf",
+      "files": 5
+    },
+    {
+      "id": "transformers-js",
+      "description": "Use Transformers.js to run state-of-the-art machine learning models directly in JavaScript/TypeScript",
+      "publisher": "huggingface",
+      "repo": "huggingface/skills",
+      "path": "skills/transformers-js",
+      "commit": "a36995947892afcd42e27f168c9d9962f54ff273",
+      "digest": "2cbac36b8e168c8b246543f5d9a8bb5cf2ad493886fe0101bdeea34c3b9792c7",
+      "files": 8
+    },
+    {
+      "id": "trl-training",
+      "description": "Post-train LLMs with TRL (Transformers Reinforcement Learning) — SFT, DPO, GRPO, KTO, and reward-model training",
+      "publisher": "huggingface",
+      "repo": "huggingface/skills",
+      "path": "skills/trl-training",
+      "commit": "a36995947892afcd42e27f168c9d9962f54ff273",
+      "digest": "9d28feaba074f28cfe7531985487ab771ed9420ea9c91d234fd399d7a22d425e",
+      "files": 1
+    },
+    {
+      "id": "mongodb",
+      "description": "Official skill for MongoDB and Atlas",
+      "publisher": "mongodb",
+      "repo": "mongodb/agent-skills",
+      "path": "skills/mongodb",
+      "commit": "8ac2ad547e92e29c2c4e4ceb692088a214e14967",
+      "digest": "8a135bf4c99d92774efea1c5900d29a6dc57d5a9d488eaa4ee4b45b3fc9efd46",
+      "files": 3,
+      "scripts": [
+        "scripts/create-ephemeral.sh"
+      ]
+    },
+    {
+      "id": "mongodb-atlas-stream-processing",
+      "description": "Manages MongoDB Atlas Stream Processing (ASP) workflows",
+      "publisher": "mongodb",
+      "repo": "mongodb/agent-skills",
+      "path": "skills/mongodb-atlas-stream-processing",
+      "commit": "8ac2ad547e92e29c2c4e4ceb692088a214e14967",
+      "digest": "47e40e12c4b6bbad574722c704db56447ad12ff26b9dccd82d5266e1720c0543",
+      "files": 7
+    },
+    {
+      "id": "mongodb-connection",
+      "description": "Optimize MongoDB client connection configuration (pools, timeouts, patterns) for any supported driver language",
+      "publisher": "mongodb",
+      "repo": "mongodb/agent-skills",
+      "path": "skills/mongodb-connection",
+      "commit": "8ac2ad547e92e29c2c4e4ceb692088a214e14967",
+      "digest": "d48b6667d0dd46500c82a2433137f6850522b4bbec47d58a0cc8d09aadb41aa9",
+      "files": 2
+    },
+    {
+      "id": "mongodb-mcp-setup",
+      "description": "Guide users through installing and configuring the MongoDB MCP server",
+      "publisher": "mongodb",
+      "repo": "mongodb/agent-skills",
+      "path": "skills/mongodb-mcp-setup",
+      "commit": "8ac2ad547e92e29c2c4e4ceb692088a214e14967",
+      "digest": "99730d89b3d7dde1ff62e733cabd43c5d582601a9dab522cf7f776df48384e93",
+      "files": 1
+    },
+    {
+      "id": "mongodb-natural-language-querying",
+      "description": "Generate read-only MongoDB queries (find) or aggregation pipelines using natural language, with collection schema context and sample docu..",
+      "publisher": "mongodb",
+      "repo": "mongodb/agent-skills",
+      "path": "skills/mongodb-natural-language-querying",
+      "commit": "8ac2ad547e92e29c2c4e4ceb692088a214e14967",
+      "digest": "43fc73fb52c3edd9efef89abaf9693fac6fd7c496ad0b13fb1686c055f42d1ad",
+      "files": 1
+    },
+    {
+      "id": "mongodb-qe-size-estimation",
+      "description": "Estimates the storage and memory impact of encrypting fields in collections with Queryable Encryption (QE) enabled",
+      "publisher": "mongodb",
+      "repo": "mongodb/agent-skills",
+      "path": "skills/mongodb-qe-size-estimation",
+      "commit": "8ac2ad547e92e29c2c4e4ceb692088a214e14967",
+      "digest": "89f6b53fa90ff1d0bf9f052935214d51d1f6d1f2600d844479af4d5b71c58594",
+      "files": 1
+    },
+    {
+      "id": "mongodb-query-optimizer",
+      "description": "Help with MongoDB query optimization and indexing",
+      "publisher": "mongodb",
+      "repo": "mongodb/agent-skills",
+      "path": "skills/mongodb-query-optimizer",
+      "commit": "8ac2ad547e92e29c2c4e4ceb692088a214e14967",
+      "digest": "e956eb9d70367ce42e29c485e9b271c450b26a54759d89f13c8a6d367692aedd",
+      "files": 5
+    },
+    {
+      "id": "mongodb-schema-design",
+      "description": "MongoDB schema design patterns and anti-patterns",
+      "publisher": "mongodb",
+      "repo": "mongodb/agent-skills",
+      "path": "skills/mongodb-schema-design",
+      "commit": "8ac2ad547e92e29c2c4e4ceb692088a214e14967",
+      "digest": "e236d893b035f90718690fcb9c2f96d0bc7af93bd8fa2f1d2bbc21acd1cff7fc",
+      "files": 21
+    },
+    {
+      "id": "mongodb-search-and-ai",
+      "description": "Covers everything about search in MongoDB: Atlas Search (full-text), Vector Search (semantic), and Hybrid Search",
+      "publisher": "mongodb",
+      "repo": "mongodb/agent-skills",
+      "path": "skills/mongodb-search-and-ai",
+      "commit": "8ac2ad547e92e29c2c4e4ceb692088a214e14967",
+      "digest": "54cf22938197535d8b223edcb5d58d357156699728e6d1383736903f221e955b",
+      "files": 8,
+      "scripts": [
+        "scripts/quickstart_complete.py"
+      ]
+    },
+    {
+      "id": "netlify-access-control",
+      "description": "Picks the right Netlify site-protection layer and disambiguates the three unrelated \"auth\" concepts users conflate — app-user login (Netl..",
+      "publisher": "netlify",
+      "repo": "netlify/context-and-tools",
+      "path": "skills/netlify-access-control",
+      "commit": "ad0f24fd0e373f67a7db9d28b9dea81c6ca67aa6",
+      "digest": "a56478bb10303f0eca93ae6094d062767a7a72cd0d3da84a26a2870efa25d76d",
+      "files": 2
+    },
+    {
+      "id": "netlify-agent-runner",
+      "description": "Run AI agent tasks remotely on Netlify using Claude, Codex, or Gemini",
+      "publisher": "netlify",
+      "repo": "netlify/context-and-tools",
+      "path": "skills/netlify-agent-runner",
+      "commit": "ad0f24fd0e373f67a7db9d28b9dea81c6ca67aa6",
+      "digest": "a2ca9996af40d6e3d460103abb095a0de26850c8220a43b43c4bba5e3040a7f2",
+      "files": 1
+    },
+    {
+      "id": "netlify-ai-gateway",
+      "description": "Use Netlify AI Gateway to call OpenAI, Anthropic Claude, Google Gemini, Meta, xAI Grok, TypeSafe (Jev), or OpenRouter-hosted models (Deep..",
+      "publisher": "netlify",
+      "repo": "netlify/context-and-tools",
+      "path": "skills/netlify-ai-gateway",
+      "commit": "ad0f24fd0e373f67a7db9d28b9dea81c6ca67aa6",
+      "digest": "6453749d54ec19def6fd6272dd0e6f882e6f190eae5c567e51bcb6ccf03556f9",
+      "files": 1
+    },
+    {
+      "id": "netlify-blobs",
+      "description": "Store and serve unstructured objects with Netlify Blobs (the @netlify/blobs key/value store) from Netlify Functions, Edge Functions, buil..",
+      "publisher": "netlify",
+      "repo": "netlify/context-and-tools",
+      "path": "skills/netlify-blobs",
+      "commit": "ad0f24fd0e373f67a7db9d28b9dea81c6ca67aa6",
+      "digest": "53b758d4fa9ca8ef65cbb97cb8572b853ae1558742c04a20daecbd4ef3c19b9e",
+      "files": 1
+    },
+    {
+      "id": "netlify-caching",
+      "description": "Cache dynamic and static responses on Netlify's CDN from Functions, Edge Functions, Netlify Server, and proxies",
+      "publisher": "netlify",
+      "repo": "netlify/context-and-tools",
+      "path": "skills/netlify-caching",
+      "commit": "ad0f24fd0e373f67a7db9d28b9dea81c6ca67aa6",
+      "digest": "860ac021a3942f482dcf409e7cddb716c939148e69631ecde6420f41d6e4843a",
+      "files": 1
+    },
+    {
+      "id": "netlify-config",
+      "description": "Configure Netlify builds and routing via netlify.toml, _redirects, and _headers",
+      "publisher": "netlify",
+      "repo": "netlify/context-and-tools",
+      "path": "skills/netlify-config",
+      "commit": "ad0f24fd0e373f67a7db9d28b9dea81c6ca67aa6",
+      "digest": "b0fc336dbcda7d23c50917162b83015addeac5a713cdd390ab3817ca24bc80b7",
+      "files": 1
+    },
+    {
+      "id": "netlify-database",
+      "description": "Use this skill whenever a Netlify project needs a Postgres database",
+      "publisher": "netlify",
+      "repo": "netlify/context-and-tools",
+      "path": "skills/netlify-database",
+      "commit": "ad0f24fd0e373f67a7db9d28b9dea81c6ca67aa6",
+      "digest": "2245c3c40f33b67076acb0eeb3a5efbfaf6f2bc4e3e6664b6dada6f169dd0c8d",
+      "files": 7
+    },
+    {
+      "id": "netlify-deploy",
+      "description": "Create, configure, and manage Netlify deploys from code — reach for this when setting up Git continuous deployment, running netlify deplo..",
+      "publisher": "netlify",
+      "repo": "netlify/context-and-tools",
+      "path": "skills/netlify-deploy",
+      "commit": "ad0f24fd0e373f67a7db9d28b9dea81c6ca67aa6",
+      "digest": "bfafccd434ae5095e9fce33840f2b6618c5fc224efe17b85dd2b8579672e2f0c",
+      "files": 4
+    },
+    {
+      "id": "netlify-edge-functions",
+      "description": "Write, route, cache, and debug Netlify Edge Functions, the Deno-based TypeScript or JavaScript handlers in netlify/edge-functions that ru..",
+      "publisher": "netlify",
+      "repo": "netlify/context-and-tools",
+      "path": "skills/netlify-edge-functions",
+      "commit": "ad0f24fd0e373f67a7db9d28b9dea81c6ca67aa6",
+      "digest": "77d2f3bd1a652db5c221f2cc9daa8405808eda1f09de304a96650f244ec8afc4",
+      "files": 1
+    },
+    {
+      "id": "netlify-forms",
+      "description": "Use this skill whenever a developer wants to add a contact form, signup form, file upload form, or any HTML form to a Netlify site withou..",
+      "publisher": "netlify",
+      "repo": "netlify/context-and-tools",
+      "path": "skills/netlify-forms",
+      "commit": "ad0f24fd0e373f67a7db9d28b9dea81c6ca67aa6",
+      "digest": "dd21487bfb57b136ea1a978123dfcb75f968d9203dede9ebdeedcf002d066944",
+      "files": 1
+    },
+    {
+      "id": "netlify-frameworks",
+      "description": "Deploy and configure web frameworks on Netlify — build settings and SSR/edge adapters plus local platform emulation and env vars",
+      "publisher": "netlify",
+      "repo": "netlify/context-and-tools",
+      "path": "skills/netlify-frameworks",
+      "commit": "ad0f24fd0e373f67a7db9d28b9dea81c6ca67aa6",
+      "digest": "b97a444df241dcb82a9d2656ecc8f1c841e9beb7be1b2a265085233f920778df",
+      "files": 7
+    },
+    {
+      "id": "netlify-functions",
+      "description": "Write, configure, and deploy Netlify serverless functions in TypeScript, JavaScript, or Go",
+      "publisher": "netlify",
+      "repo": "netlify/context-and-tools",
+      "path": "skills/netlify-functions",
+      "commit": "ad0f24fd0e373f67a7db9d28b9dea81c6ca67aa6",
+      "digest": "9038a6bde82d004a3d0cdaccc266fdfca772be457ea814fcbdfdb83ad9161f6c",
+      "files": 1
+    },
+    {
+      "id": "netlify-identity",
+      "description": "Add user authentication to a Netlify site with @netlify/identity, covering signup/login/logout, Google/GitHub/GitLab/Bitbucket OAuth, ser..",
+      "publisher": "netlify",
+      "repo": "netlify/context-and-tools",
+      "path": "skills/netlify-identity",
+      "commit": "ad0f24fd0e373f67a7db9d28b9dea81c6ca67aa6",
+      "digest": "bc7cf70258b15d82d743b300dda632e6e01f36af3b2bd010d42d5606d7a53a07",
+      "files": 3
+    },
+    {
+      "id": "netlify-image-cdn",
+      "description": "Transform, resize, crop, and convert images on demand through Netlify Image CDN at the /.netlify/images endpoint",
+      "publisher": "netlify",
+      "repo": "netlify/context-and-tools",
+      "path": "skills/netlify-image-cdn",
+      "commit": "ad0f24fd0e373f67a7db9d28b9dea81c6ca67aa6",
+      "digest": "528346647abb904a615b270353b22d14258a09ae486baacd564a2939641d7c2a",
+      "files": 2
+    },
+    {
+      "id": "netlify-mcp-servers",
+      "description": "Build, deploy, and secure Model Context Protocol (MCP) servers on Netlify",
+      "publisher": "netlify",
+      "repo": "netlify/context-and-tools",
+      "path": "skills/netlify-mcp-servers",
+      "commit": "ad0f24fd0e373f67a7db9d28b9dea81c6ca67aa6",
+      "digest": "cebbc8c9df135698b8dd84530d8b92807bb1d47cdf4a80418b8e76ca3bf9f0e9",
+      "files": 4
+    },
+    {
+      "id": "netlify-server",
+      "description": "Build and deploy a long-lived Node.js backend on Netlify Server (Early Access) from netlify/server/index.ts",
+      "publisher": "netlify",
+      "repo": "netlify/context-and-tools",
+      "path": "skills/netlify-server",
+      "commit": "ad0f24fd0e373f67a7db9d28b9dea81c6ca67aa6",
+      "digest": "39e3fd7390c34bbc49bdcf3bc9f862fa0908eda2721517b5a77f9df40087399d",
+      "files": 1
+    },
+    {
+      "id": "prisma-cli",
+      "description": "Prisma ORM 7 CLI reference for existing Prisma 7 applications or explicitly selected Prisma 7 workflows",
+      "publisher": "prisma",
+      "repo": "prisma/skills",
+      "path": "prisma-cli",
+      "commit": "2dd7026d056433a097a6fa7fc75dc9cc33c69e93",
+      "digest": "f4dff7b666aaa86c31b142365dcb57c4665d0d88214a977465bcf060a2fb6a3d",
+      "files": 21
+    },
+    {
+      "id": "prisma-client-api",
+      "description": "Prisma Client API reference covering model queries, filters, operators, and client methods",
+      "publisher": "prisma",
+      "repo": "prisma/skills",
+      "path": "prisma-client-api",
+      "commit": "2dd7026d056433a097a6fa7fc75dc9cc33c69e93",
+      "digest": "535a59f6c4e7d820871a007569c89f88031925f7ccbc2e232687c56666cab6f3",
+      "files": 9
+    },
+    {
+      "id": "prisma-compute",
+      "description": "Deploy and operate apps on Prisma Compute with the Prisma 8 CLI",
+      "publisher": "prisma",
+      "repo": "prisma/skills",
+      "path": "prisma-compute",
+      "commit": "2dd7026d056433a097a6fa7fc75dc9cc33c69e93",
+      "digest": "aa9422755e8199e1f45745f30ba586e5a46576c8fe613dac07900d8a3153c0bf",
+      "files": 12
+    },
+    {
+      "id": "prisma-database-setup",
+      "description": "Deprecated compatibility name for prisma-orm-setup",
+      "publisher": "prisma",
+      "repo": "prisma/skills",
+      "path": "prisma-database-setup",
+      "commit": "2dd7026d056433a097a6fa7fc75dc9cc33c69e93",
+      "digest": "46859f47078111d3cf38a6f37b1c00b7e1f45b9faf5db35d12b0a94f39832418",
+      "files": 1
+    },
+    {
+      "id": "prisma-driver-adapter-implementation",
+      "description": "Required reference for Prisma ORM 7 SQL driver adapter work",
+      "publisher": "prisma",
+      "repo": "prisma/skills",
+      "path": "prisma-driver-adapter-implementation",
+      "commit": "2dd7026d056433a097a6fa7fc75dc9cc33c69e93",
+      "digest": "ffbf31f1a751c7add41e34567c32a454f30761f3d7b8d2807d468f467e6527d0",
+      "files": 1
+    },
+    {
+      "id": "prisma-mongodb-upgrade",
+      "description": "Decision and migration guide for Prisma ORM MongoDB projects on v6, which have no upgrade path to v7",
+      "publisher": "prisma",
+      "repo": "prisma/skills",
+      "path": "prisma-mongodb-upgrade",
+      "commit": "2dd7026d056433a097a6fa7fc75dc9cc33c69e93",
+      "digest": "9bafd64d6553b8e95553b45a818814709e62af725efe14cbf3e3524be77091fe",
+      "files": 6
+    },
+    {
+      "id": "prisma-orm-setup",
+      "description": "Set up Prisma ORM in an application, connect its database, or troubleshoot the connection of an existing Prisma 6, 7, or 8 app, including..",
+      "publisher": "prisma",
+      "repo": "prisma/skills",
+      "path": "prisma-orm-setup",
+      "commit": "2dd7026d056433a097a6fa7fc75dc9cc33c69e93",
+      "digest": "e2e2697e22be777b5f17c6d91de1e9264a46ce6b53124730b0a0afa6f2ff8980",
+      "files": 9
+    },
+    {
+      "id": "prisma-postgres",
+      "description": "Deprecated compatibility name for prisma-postgres-setup",
+      "publisher": "prisma",
+      "repo": "prisma/skills",
+      "path": "prisma-postgres",
+      "commit": "2dd7026d056433a097a6fa7fc75dc9cc33c69e93",
+      "digest": "d00d55a2dae7e0edc22aeff14ae4faf6d872c8e4b8be525e5fdcbec304d9480e",
+      "files": 1
+    },
+    {
+      "id": "prisma-postgres-setup",
+      "description": "Obtain or reuse a Prisma Postgres database and connect an application",
+      "publisher": "prisma",
+      "repo": "prisma/skills",
+      "path": "prisma-postgres-setup",
+      "commit": "2dd7026d056433a097a6fa7fc75dc9cc33c69e93",
+      "digest": "34dc72438bdbd9b61a9892f2f994f8727796aedff726ac1fffbc63481c1887f0",
+      "files": 4
+    },
+    {
+      "id": "prisma-postgres-upgrade",
+      "description": "Upgrade a PostgreSQL app from Prisma ORM 6 or 7 straight to Prisma 8 in one pass, keeping the existing schema.prisma, database and data",
+      "publisher": "prisma",
+      "repo": "prisma/skills",
+      "path": "prisma-postgres-upgrade",
+      "commit": "2dd7026d056433a097a6fa7fc75dc9cc33c69e93",
+      "digest": "5635fa3c5d2713fe197ae4941093f8fa2d9304d57c3f8a79961d709c400fa261",
+      "files": 4
+    },
+    {
+      "id": "prisma-upgrade-v7",
+      "description": "Complete migration guide from Prisma ORM v6 to v7 covering all breaking changes",
+      "publisher": "prisma",
+      "repo": "prisma/skills",
+      "path": "prisma-upgrade-v7",
+      "commit": "2dd7026d056433a097a6fa7fc75dc9cc33c69e93",
+      "digest": "29fd9d52dec697365038527edd4354e4379523fa8e651e490688c12f0d47a3e3",
+      "files": 8
+    },
+    {
+      "id": "csharp-scripts",
+      "description": "Run file-based C# apps with the .NET CLI when the user explicitly wants C#/.NET code without creating a project",
+      "publisher": "dotnet",
+      "repo": "dotnet/skills",
+      "path": "plugins/dotnet-advanced/skills/csharp-scripts",
+      "commit": "33c0c744b09ba5c8c0f73b0ec12cbedbc8806412",
+      "digest": "bb8677d70d843e0d973b82cbe36260be8e461b8fd4d6a57055df319de85dd2f3",
+      "files": 1
+    },
+    {
+      "id": "dotnet-pinvoke",
+      "description": "Correctly call native (C/C++) libraries from .NET using P/Invoke and LibraryImport",
+      "publisher": "dotnet",
+      "repo": "dotnet/skills",
+      "path": "plugins/dotnet-advanced/skills/dotnet-pinvoke",
+      "commit": "33c0c744b09ba5c8c0f73b0ec12cbedbc8806412",
+      "digest": "daa41c23cdea5a9cc4965ebe909be1a13e427c872b2089081195844eaaa278c9",
+      "files": 3
+    },
+    {
+      "id": "nuget-trusted-publishing",
+      "description": "Set up NuGet trusted publishing (OIDC) on a GitHub Actions repo — replaces long-lived API keys with short-lived tokens",
+      "publisher": "dotnet",
+      "repo": "dotnet/skills",
+      "path": "plugins/dotnet-advanced/skills/nuget-trusted-publishing",
+      "commit": "33c0c744b09ba5c8c0f73b0ec12cbedbc8806412",
+      "digest": "c8471982bb06a4b66dfe0abb6398c1b0b08379eedebbd341338aa05e216e1731",
+      "files": 3
+    },
+    {
+      "id": "vectorization",
+      "description": "Design, implement, optimize, and review SIMD code in .NET",
+      "publisher": "dotnet",
+      "repo": "dotnet/skills",
+      "path": "plugins/dotnet-advanced/skills/vectorization",
+      "commit": "33c0c744b09ba5c8c0f73b0ec12cbedbc8806412",
+      "digest": "e1a623a840cb1d492f47e91cc0e011725a22e4d099148ae77d9751a4f8096915",
+      "files": 1
+    },
+    {
+      "id": "technology-selection",
+      "description": "Guides technology selection and implementation of AI and ML features in .NET 8+ applications using ML.NET, Microsoft.Extensions.AI (MEAI)..",
+      "publisher": "dotnet",
+      "repo": "dotnet/skills",
+      "path": "plugins/dotnet-ai/skills/technology-selection",
+      "commit": "33c0c744b09ba5c8c0f73b0ec12cbedbc8806412",
+      "digest": "53e27498746585c38d46e3322f5a584614c89c303667208244f104244ae1ae07",
+      "files": 8
+    },
+    {
+      "id": "convert-blazor-server-to-webapp",
+      "description": "Guides conversion of a pre-.NET 8 Blazor Server app into a .NET 8+ Blazor Web App",
+      "publisher": "dotnet",
+      "repo": "dotnet/skills",
+      "path": "plugins/dotnet-aspnetcore/skills/convert-blazor-server-to-webapp",
+      "commit": "33c0c744b09ba5c8c0f73b0ec12cbedbc8806412",
+      "digest": "f4aa0d9762433091c2a62ba90dff379bcf140aa072600ce0f1b5818d8663f855",
+      "files": 1
+    },
+    {
+      "id": "dotnet-webapi",
+      "description": "Guides creation and modification of ASP.NET Core Web API endpoints with correct HTTP semantics, OpenAPI metadata, and error handling",
+      "publisher": "dotnet",
+      "repo": "dotnet/skills",
+      "path": "plugins/dotnet-aspnetcore/skills/dotnet-webapi",
+      "commit": "33c0c744b09ba5c8c0f73b0ec12cbedbc8806412",
+      "digest": "574d1baf54ccb3e792a89021c082ae3865c80bb8ca8745fb1006b406b49026ad",
+      "files": 1
+    },
+    {
+      "id": "add-aspire-to-blazor",
+      "description": "Add or complete .NET Aspire integration for an existing browser-hosted Blazor WebAssembly app or ASP.NET Core Blazor Web App",
+      "publisher": "dotnet",
+      "repo": "dotnet/skills",
+      "path": "plugins/dotnet-blazor/skills/add-aspire-to-blazor",
+      "commit": "33c0c744b09ba5c8c0f73b0ec12cbedbc8806412",
+      "digest": "fa99371dd5686dbc75178f972648a2efda5a104f6bf78f76dec3609202b43705",
+      "files": 5
+    },
+    {
+      "id": "author-component",
+      "description": "Create or review Blazor components (.razor files) with correct architecture",
+      "publisher": "dotnet",
+      "repo": "dotnet/skills",
+      "path": "plugins/dotnet-blazor/skills/author-component",
+      "commit": "33c0c744b09ba5c8c0f73b0ec12cbedbc8806412",
+      "digest": "9dd3cf276f6895ce62e7ded6e59093a3d6a3e37f3fc58cfbec4e637ed1c66dcd",
+      "files": 4
+    },
+    {
+      "id": "collect-user-input",
+      "description": "Build forms, validate data, and react to user input in Blazor",
+      "publisher": "dotnet",
+      "repo": "dotnet/skills",
+      "path": "plugins/dotnet-blazor/skills/collect-user-input",
+      "commit": "33c0c744b09ba5c8c0f73b0ec12cbedbc8806412",
+      "digest": "36feacd9ea75a305d8deca445af1a78357167ecac7dccbbd7a761baa5f212382",
+      "files": 1
+    },
+    {
+      "id": "configure-auth",
+      "description": "Add authentication and authorization to a Blazor Web App, accounting for the app's render mode",
+      "publisher": "dotnet",
+      "repo": "dotnet/skills",
+      "path": "plugins/dotnet-blazor/skills/configure-auth",
+      "commit": "33c0c744b09ba5c8c0f73b0ec12cbedbc8806412",
+      "digest": "854ada2c7b04ee1e7a32f0883281ad39e5d8841ebd19fb8f9275cf628c6d7016",
+      "files": 1
+    },
+    {
+      "id": "coordinate-components",
+      "description": "Share state between components that don't have a direct parent-child parameter relationship, using cascading values, scoped services with..",
+      "publisher": "dotnet",
+      "repo": "dotnet/skills",
+      "path": "plugins/dotnet-blazor/skills/coordinate-components",
+      "commit": "33c0c744b09ba5c8c0f73b0ec12cbedbc8806412",
+      "digest": "717e3c7c42154c604bf4c129000de2bc0a97249cd012da6e968f1a690e122d46",
+      "files": 1
+    },
+    {
+      "id": "create-blazor-project",
+      "description": "Create a new ASP.NET Core web application or web site using Blazor",
+      "publisher": "dotnet",
+      "repo": "dotnet/skills",
+      "path": "plugins/dotnet-blazor/skills/create-blazor-project",
+      "commit": "33c0c744b09ba5c8c0f73b0ec12cbedbc8806412",
+      "digest": "a46eba10036292f9818d4d2f908e0539b3855efc5b1aee0d9aa9fef8303198cd",
+      "files": 8
+    },
+    {
+      "id": "fetch-and-send-data",
+      "description": "Implement API calls and async request lifecycles in Blazor components",
+      "publisher": "dotnet",
+      "repo": "dotnet/skills",
+      "path": "plugins/dotnet-blazor/skills/fetch-and-send-data",
+      "commit": "33c0c744b09ba5c8c0f73b0ec12cbedbc8806412",
+      "digest": "54e2b0f6a9cd0498698e1917826a2ed880bd7905afb6afbd794b0be2e5075dbb",
+      "files": 1
+    },
+    {
+      "id": "plan-ui-change",
+      "description": "Plan complex Blazor UI features by decomposing them into focused components",
+      "publisher": "dotnet",
+      "repo": "dotnet/skills",
+      "path": "plugins/dotnet-blazor/skills/plan-ui-change",
+      "commit": "33c0c744b09ba5c8c0f73b0ec12cbedbc8806412",
+      "digest": "f8ba071f9030dd43c184ca0fa2e31caeb1e723ecfb1cd090a8ecb3b1dc79d7a7",
+      "files": 1
+    },
+    {
+      "id": "support-prerendering",
+      "description": "Make interactive Blazor components work correctly with prerendering",
+      "publisher": "dotnet",
+      "repo": "dotnet/skills",
+      "path": "plugins/dotnet-blazor/skills/support-prerendering",
+      "commit": "33c0c744b09ba5c8c0f73b0ec12cbedbc8806412",
+      "digest": "9f0c77d2aa20cd5d5d9caf8db023d0752cabd596c0e17c6c1ea2c7ff2136dade",
+      "files": 1
+    },
+    {
+      "id": "syncfusion-blazor-toolkit-install",
+      "description": "Install, upgrade, or troubleshoot setup of the open-source Syncfusion Blazor Toolkit (v2.0.1+) in a web-hosted Blazor app: package identi..",
+      "publisher": "dotnet",
+      "repo": "dotnet/skills",
+      "path": "plugins/dotnet-blazor/skills/syncfusion-blazor-toolkit-install",
+      "commit": "33c0c744b09ba5c8c0f73b0ec12cbedbc8806412",
+      "digest": "ab1d60e50dce9b29e9960504810d8f59966bf75bc8bc27b9d3ad6022fcdf8779",
+      "files": 6
+    },
+    {
+      "id": "use-igniteui-blazor",
+      "description": "Add, configure, or review Ignite UI for Blazor Lite component support in Blazor applications",
+      "publisher": "dotnet",
+      "repo": "dotnet/skills",
+      "path": "plugins/dotnet-blazor/skills/use-igniteui-blazor",
+      "commit": "33c0c744b09ba5c8c0f73b0ec12cbedbc8806412",
+      "digest": "d8129ece6297b0a912d6f87d1b4f80a19c96dce386b2728e29fec167b97534e3",
+      "files": 1
+    },
+    {
+      "id": "use-js-interop",
+      "description": "Add, review, or fix JavaScript interop in Blazor components",
+      "publisher": "dotnet",
+      "repo": "dotnet/skills",
+      "path": "plugins/dotnet-blazor/skills/use-js-interop",
+      "commit": "33c0c744b09ba5c8c0f73b0ec12cbedbc8806412",
+      "digest": "971121b09176d1ecd639b3a1164997765007ae379f7df85e72c4421d1175c6da",
+      "files": 1
+    },
+    {
+      "id": "create-datadriven-aspnetcore",
+      "description": "Generate or scaffold ASP.NET Core code — Razor Pages, Blazor components, MVC controllers, views, and Minimal API endpoints — without usin..",
+      "publisher": "dotnet",
+      "repo": "dotnet/skills",
+      "path": "plugins/dotnet-data/skills/create-datadriven-aspnetcore",
+      "commit": "33c0c744b09ba5c8c0f73b0ec12cbedbc8806412",
+      "digest": "5ee1366c9f586cc1014bdf019cfa5f4d39d939ba8e60828ce837a8e997f36f7d",
+      "files": 1
+    },
+    {
+      "id": "optimizing-ef-core-queries",
+      "description": "Review and optimize application data access that uses Entity Framework Core (EF Core)",
+      "publisher": "dotnet",
+      "repo": "dotnet/skills",
+      "path": "plugins/dotnet-data/skills/optimizing-ef-core-queries",
+      "commit": "33c0c744b09ba5c8c0f73b0ec12cbedbc8806412",
+      "digest": "38f57557b85ffcb72e53c0b999a4b196d1849869d68895f657b45793d52a124d",
+      "files": 1
+    },
+    {
+      "id": "analyzing-dotnet-performance",
+      "description": "Scans .NET code for ~50 performance anti-patterns across async, memory, strings, collections, LINQ, regex, serialization, and I/O with ti..",
+      "publisher": "dotnet",
+      "repo": "dotnet/skills",
+      "path": "plugins/dotnet-diag/skills/analyzing-dotnet-performance",
+      "commit": "33c0c744b09ba5c8c0f73b0ec12cbedbc8806412",
+      "digest": "d75dec843b5056bf7d04ac0fdfac1f0bb54adc298ed485f5809d75257efbd917",
+      "files": 8
+    },
+    {
+      "id": "android-tombstone-symbolication",
+      "description": "Symbolicate the .NET runtime frames in an Android tombstone file",
+      "publisher": "dotnet",
+      "repo": "dotnet/skills",
+      "path": "plugins/dotnet-diag/skills/android-tombstone-symbolication",
+      "commit": "33c0c744b09ba5c8c0f73b0ec12cbedbc8806412",
+      "digest": "c637bdcb2f3406aeb22fa7dbfcd54f30726fd623d547d3b64dae2f7ae2eeb899",
+      "files": 2,
+      "scripts": [
+        "scripts/Symbolicate-Tombstone.ps1"
+      ]
+    },
+    {
+      "id": "apple-crash-symbolication",
+      "description": "Symbolicate .NET runtime frames in Apple platform .ips crash logs (iOS, tvOS, Mac Catalyst, macOS)",
+      "publisher": "dotnet",
+      "repo": "dotnet/skills",
+      "path": "plugins/dotnet-diag/skills/apple-crash-symbolication",
+      "commit": "33c0c744b09ba5c8c0f73b0ec12cbedbc8806412",
+      "digest": "48686a7227759f4a435c7964e926352f0010932da30dd6839bc8f07e6b2b66be",
+      "files": 3,
+      "scripts": [
+        "scripts/Symbolicate-Crash.ps1"
+      ]
+    },
+    {
+      "id": "clr-activation-debugging",
+      "description": "Diagnoses .NET Framework CLR activation issues using CLR activation logs (CLRLoad logs) produced by mscoree.dll",
+      "publisher": "dotnet",
+      "repo": "dotnet/skills",
+      "path": "plugins/dotnet-diag/skills/clr-activation-debugging",
+      "commit": "33c0c744b09ba5c8c0f73b0ec12cbedbc8806412",
+      "digest": "a31cbc740bb19261b3e50ece77bf02c5ac47839c12faf0b5de56569fe6ba6944",
+      "files": 4
+    },
+    {
+      "id": "dotnet-trace-collect",
+      "description": "Guide developers through capturing diagnostic artifacts to diagnose production .NET performance issues",
+      "publisher": "dotnet",
+      "repo": "dotnet/skills",
+      "path": "plugins/dotnet-diag/skills/dotnet-trace-collect",
+      "commit": "33c0c744b09ba5c8c0f73b0ec12cbedbc8806412",
+      "digest": "5f599ab2a018a3bcb91ca495035f4c2b9e3b1b878e2425b49cf3aeba9894a6e1",
+      "files": 6
+    },
+    {
+      "id": "dump-collect",
+      "description": "Configure and collect crash dumps for modern .NET applications",
+      "publisher": "dotnet",
+      "repo": "dotnet/skills",
+      "path": "plugins/dotnet-diag/skills/dump-collect",
+      "commit": "33c0c744b09ba5c8c0f73b0ec12cbedbc8806412",
+      "digest": "b9a071f8a25cf35f69ce9109b0e66440c53b02c7dc708df4ab9b6c8d156df91f",
+      "files": 4
+    },
+    {
+      "id": "microbenchmarking",
+      "description": "Activate this skill when BenchmarkDotNet (BDN) is involved in the task — creating, running, configuring, or reviewing BDN benchmarks",
+      "publisher": "dotnet",
+      "repo": "dotnet/skills",
+      "path": "plugins/dotnet-diag/skills/microbenchmarking",
+      "commit": "33c0c744b09ba5c8c0f73b0ec12cbedbc8806412",
+      "digest": "af0fd91f5e022d5acc0bdaa7b232bc1b231c38552f47465afe25c9b2a3506431",
+      "files": 6
+    },
+    {
+      "id": "maui-app-lifecycle",
+      "description": ".NET MAUI app lifecycle guidance — the four app states, cross-platform Window lifecycle events (Created, Activated, Deactivated, Stopped,..",
+      "publisher": "dotnet",
+      "repo": "dotnet/skills",
+      "path": "plugins/dotnet-maui/skills/maui-app-lifecycle",
+      "commit": "33c0c744b09ba5c8c0f73b0ec12cbedbc8806412",
+      "digest": "a601affa41a687c4296ed9deeb6273e1e09addfc391b0014734108b7b44e4c4c",
+      "files": 2
+    },
+    {
+      "id": "maui-collectionview",
+      "description": "Guidance for implementing CollectionView in .NET MAUI apps — data display, layouts (list \u0026 grid), selection, grouping, scrolling, empty v..",
+      "publisher": "dotnet",
+      "repo": "dotnet/skills",
+      "path": "plugins/dotnet-maui/skills/maui-collectionview",
+      "commit": "33c0c744b09ba5c8c0f73b0ec12cbedbc8806412",
+      "digest": "181c5274db2352aacc66fd53513ba912bac2019d8e6826c9ba8bcf4183a1f93c",
+      "files": 2
+    },
+    {
+      "id": "maui-data-binding",
+      "description": "Guidance for .NET MAUI XAML and C# data bindings — compiled bindings, INotifyPropertyChanged / ObservableObject, value converters, bindin..",
+      "publisher": "dotnet",
+      "repo": "dotnet/skills",
+      "path": "plugins/dotnet-maui/skills/maui-data-binding",
+      "commit": "33c0c744b09ba5c8c0f73b0ec12cbedbc8806412",
+      "digest": "4687342c3b447bb10c9f2624da63c80796e7df063dd28b0d1f15cdf3ad81089b",
+      "files": 2
+    },
+    {
+      "id": "maui-dependency-injection",
+      "description": "Guidance for configuring dependency injection in .NET MAUI apps — service registration in MauiProgram.cs, lifetime selection (Singleton /..",
+      "publisher": "dotnet",
+      "repo": "dotnet/skills",
+      "path": "plugins/dotnet-maui/skills/maui-dependency-injection",
+      "commit": "33c0c744b09ba5c8c0f73b0ec12cbedbc8806412",
+      "digest": "c8aeadfaa7285df65df1f269d6ea5b80d8e895721987086c263e6ac10052f5ff",
+      "files": 2
+    },
+    {
+      "id": "maui-safe-area",
+      "description": ".NET MAUI safe area and edge-to-edge layout guidance for .NET 10+",
+      "publisher": "dotnet",
+      "repo": "dotnet/skills",
+      "path": "plugins/dotnet-maui/skills/maui-safe-area",
+      "commit": "33c0c744b09ba5c8c0f73b0ec12cbedbc8806412",
+      "digest": "6dec244344b28a9f9e6a3da6677867a0e1a035e2e45e5f4d98e06b4888f36c49",
+      "files": 2
+    },
+    {
+      "id": "maui-shell-navigation",
+      "description": "Guide for implementing Shell-based navigation in .NET MAUI apps",
+      "publisher": "dotnet",
+      "repo": "dotnet/skills",
+      "path": "plugins/dotnet-maui/skills/maui-shell-navigation",
+      "commit": "33c0c744b09ba5c8c0f73b0ec12cbedbc8806412",
+      "digest": "3abcf013a4ab432975984bbfbe42b4b09a6ed9453653a4195c58bc5446d4000f",
+      "files": 2
+    },
+    {
+      "id": "maui-theming",
+      "description": "Guide for theming .NET MAUI apps — light/dark mode via AppThemeBinding, ResourceDictionary theme switching, DynamicResource bindings, sys..",
+      "publisher": "dotnet",
+      "repo": "dotnet/skills",
+      "path": "plugins/dotnet-maui/skills/maui-theming",
+      "commit": "33c0c744b09ba5c8c0f73b0ec12cbedbc8806412",
+      "digest": "5544fade3e218f1931e8a17d1afa22fc28e362722e8cee86c53bfded0023e9f9",
+      "files": 2
+    },
+    {
+      "id": "binlog-failure-analysis",
+      "description": "Analyze MSBuild binary logs to diagnose build failures",
+      "publisher": "dotnet",
+      "repo": "dotnet/skills",
+      "path": "plugins/dotnet-msbuild/skills/binlog-failure-analysis",
+      "commit": "33c0c744b09ba5c8c0f73b0ec12cbedbc8806412",
+      "digest": "08edde65bbef19316c086b7b75aa3eb3f59d103822a9ba7090d7a57ac543a9c1",
+      "files": 1
+    },
+    {
+      "id": "binlog-generation",
+      "description": "Generate MSBuild binary logs (binlogs) for build diagnostics and analysis",
+      "publisher": "dotnet",
+      "repo": "dotnet/skills",
+      "path": "plugins/dotnet-msbuild/skills/binlog-generation",
+      "commit": "33c0c744b09ba5c8c0f73b0ec12cbedbc8806412",
+      "digest": "c402f324d0bcc028e1066bfdded26f9d37b727e0558fd477a835d94607184eff",
+      "files": 1
+    },
+    {
+      "id": "build-parallelism",
+      "description": "Analyze MSBuild scheduling across at least two distinct projects in a solution/filter/Build.proj",
+      "publisher": "dotnet",
+      "repo": "dotnet/skills",
+      "path": "plugins/dotnet-msbuild/skills/build-parallelism",
+      "commit": "33c0c744b09ba5c8c0f73b0ec12cbedbc8806412",
+      "digest": "358f4062b2ade300dcd905e4b0cfb142aa6a8a45b999720ce89aaa15ca7bed6b",
+      "files": 1
+    },
+    {
+      "id": "build-perf-baseline",
+      "description": "Establish MSBuild/.NET baselines before optimizing",
+      "publisher": "dotnet",
+      "repo": "dotnet/skills",
+      "path": "plugins/dotnet-msbuild/skills/build-perf-baseline",
+      "commit": "33c0c744b09ba5c8c0f73b0ec12cbedbc8806412",
+      "digest": "e884fc2baecdc5ec10e844ee9b47340c99800d751af3d51cb346dfd67a39c6d0",
+      "files": 1
+    },
+    {
+      "id": "build-perf-diagnostics",
+      "description": "Diagnose MSBuild bottlenecks from binlog timelines and Target/Task Performance Summaries after baseline measurements",
+      "publisher": "dotnet",
+      "repo": "dotnet/skills",
+      "path": "plugins/dotnet-msbuild/skills/build-perf-diagnostics",
+      "commit": "33c0c744b09ba5c8c0f73b0ec12cbedbc8806412",
+      "digest": "c9b5e4186e3b4bee12e565aeeac1fba0000c229df3883365d6fbccc286137ca8",
+      "files": 1
+    },
+    {
+      "id": "check-bin-obj-clash",
+      "description": "Find OutputPath/IntermediateOutputPath collisions between distinct projects or required property/TFM variants",
+      "publisher": "dotnet",
+      "repo": "dotnet/skills",
+      "path": "plugins/dotnet-msbuild/skills/check-bin-obj-clash",
+      "commit": "33c0c744b09ba5c8c0f73b0ec12cbedbc8806412",
+      "digest": "2c94bfe7fae61c36cc294eb50038160ecd9f2a73d97053fb29c44c13034687c8",
+      "files": 1
+    },
+    {
+      "id": "copy-to-output-directory",
+      "description": "Choosing an MSBuild CopyToOutputDirectory / CopyToPublishDirectory mode: Never, PreserveNewest, Always, and IfDifferent (MSBuild 17.13+),..",
+      "publisher": "dotnet",
+      "repo": "dotnet/skills",
+      "path": "plugins/dotnet-msbuild/skills/copy-to-output-directory",
+      "commit": "33c0c744b09ba5c8c0f73b0ec12cbedbc8806412",
+      "digest": "9bbef0d58afb5e999c0466a753efcf32332e00f3ed591a5950ca4b8adb2f1c52",
+      "files": 1
+    },
+    {
+      "id": "directory-build-organization",
+      "description": "USE ONLY for (1) two or more projects with repeated MSBuild policy, targets, or package versions, or (2) an existing Directory.Build.prop..",
+      "publisher": "dotnet",
+      "repo": "dotnet/skills",
+      "path": "plugins/dotnet-msbuild/skills/directory-build-organization",
+      "commit": "33c0c744b09ba5c8c0f73b0ec12cbedbc8806412",
+      "digest": "07dc8074017331a9b5972fe0509da760ea878e547a9fddf0bfc8f7ee17952b29",
+      "files": 4
+    },
+    {
+      "id": "eliminate-redundant-restores",
+      "description": "Remove repeated NuGet restores from multi-step .NET builds safely",
+      "publisher": "dotnet",
+      "repo": "dotnet/skills",
+      "path": "plugins/dotnet-msbuild/skills/eliminate-redundant-restores",
+      "commit": "33c0c744b09ba5c8c0f73b0ec12cbedbc8806412",
+      "digest": "a657c0bb7cccc89b1297445974247d9ea712322db518355892a0d2835270fbd5",
+      "files": 1
+    },
+    {
+      "id": "eval-performance",
+      "description": "Diagnose measured MSBuild evaluation cost before targets run",
+      "publisher": "dotnet",
+      "repo": "dotnet/skills",
+      "path": "plugins/dotnet-msbuild/skills/eval-performance",
+      "commit": "33c0c744b09ba5c8c0f73b0ec12cbedbc8806412",
+      "digest": "09cf6dfda83ba6307aeecd426fa413caac58ebfd8ba3b678c4ca0efba42fa037",
+      "files": 1
+    },
+    {
+      "id": "extension-points",
+      "description": "Own MSBuild import and hook discovery",
+      "publisher": "dotnet",
+      "repo": "dotnet/skills",
+      "path": "plugins/dotnet-msbuild/skills/extension-points",
+      "commit": "33c0c744b09ba5c8c0f73b0ec12cbedbc8806412",
+      "digest": "e649f52bed12c6ce59d58aa83ee3b717c8e30bd2adda7fcc6ed9b12dd1ff28da",
+      "files": 1
+    },
+    {
+      "id": "find-repeated-work-within-one-build",
+      "description": "Use ONLY for auditing executed-task counts or batching/hoisting costs within ONE MSBuild invocation: per-project Exec, duplicate dependen..",
+      "publisher": "dotnet",
+      "repo": "dotnet/skills",
+      "path": "plugins/dotnet-msbuild/skills/find-repeated-work-within-one-build",
+      "commit": "33c0c744b09ba5c8c0f73b0ec12cbedbc8806412",
+      "digest": "98b2779acccfe07245870c6142dfc11e147687b088646e7200c9aeda401d84d4",
+      "files": 1
+    },
+    {
+      "id": "including-generated-files",
+      "description": "Own MSBuild generated-artifact integration",
+      "publisher": "dotnet",
+      "repo": "dotnet/skills",
+      "path": "plugins/dotnet-msbuild/skills/including-generated-files",
+      "commit": "33c0c744b09ba5c8c0f73b0ec12cbedbc8806412",
+      "digest": "ae6adefb6b854d62a5a413ac46119d276014e1e38657cbaaa9595293697aeaa1",
+      "files": 1
+    },
+    {
+      "id": "incremental-build",
+      "description": "Fix MSBuild incremental/no-op builds: 'nothing changed but it rebuilds anyway'",
+      "publisher": "dotnet",
+      "repo": "dotnet/skills",
+      "path": "plugins/dotnet-msbuild/skills/incremental-build",
+      "commit": "33c0c744b09ba5c8c0f73b0ec12cbedbc8806412",
+      "digest": "db656782b7bf817bbf98fa63b73b137156fdebe74556788ae0b1d2950978a4ac",
+      "files": 1
+    },
+    {
+      "id": "item-management",
+      "description": "Own concrete MSBuild ItemGroup and item-expression questions",
+      "publisher": "dotnet",
+      "repo": "dotnet/skills",
+      "path": "plugins/dotnet-msbuild/skills/item-management",
+      "commit": "33c0c744b09ba5c8c0f73b0ec12cbedbc8806412",
+      "digest": "0a7bd779594c1d9f097ff13744e1f0619e9071c989b083388f3ace3f5ec0ec8a",
+      "files": 1
+    },
+    {
+      "id": "msbuild-antipatterns",
+      "description": "DO NOT INVOKE when the primary request explicitly asks to convert, migrate, modernize, or rewrite a legacy/old-style project to SDK style..",
+      "publisher": "dotnet",
+      "repo": "dotnet/skills",
+      "path": "plugins/dotnet-msbuild/skills/msbuild-antipatterns",
+      "commit": "33c0c744b09ba5c8c0f73b0ec12cbedbc8806412",
+      "digest": "6c073938317bc748317532c0a1d586f25d6c7ba47b4d9dd55a34ddc69d76933b",
+      "files": 4
+    },
+    {
+      "id": "msbuild-modernization",
+      "description": "Guide for modernizing and migrating MSBuild project files to SDK-style format",
+      "publisher": "dotnet",
+      "repo": "dotnet/skills",
+      "path": "plugins/dotnet-msbuild/skills/msbuild-modernization",
+      "commit": "33c0c744b09ba5c8c0f73b0ec12cbedbc8806412",
+      "digest": "0c7350e4fe7e012e53878e80a00ed0c48ec70aed6570c094b00db9965415baa7",
+      "files": 1
+    },
+    {
+      "id": "property-patterns",
+      "description": "Diagnose and fix concrete MSBuild property defects in projects and existing shared-file hierarchies",
+      "publisher": "dotnet",
+      "repo": "dotnet/skills",
+      "path": "plugins/dotnet-msbuild/skills/property-patterns",
+      "commit": "33c0c744b09ba5c8c0f73b0ec12cbedbc8806412",
+      "digest": "b08efa1806086eeb875b084cc765ea7154893028a4079154ee3a9320ed013273",
+      "files": 1
+    },
+    {
+      "id": "resolve-project-references",
+      "description": "Guide for interpreting ResolveProjectReferences time in MSBuild performance summaries",
+      "publisher": "dotnet",
+      "repo": "dotnet/skills",
+      "path": "plugins/dotnet-msbuild/skills/resolve-project-references",
+      "commit": "33c0c744b09ba5c8c0f73b0ec12cbedbc8806412",
+      "digest": "3ef79528a289836e8af9e490f30dcaaf0637910eeda75b4239fd9fbe21b71229",
+      "files": 1
+    },
+    {
+      "id": "target-authoring",
+      "description": "Canonical patterns for writing custom MSBuild targets",
+      "publisher": "dotnet",
+      "repo": "dotnet/skills",
+      "path": "plugins/dotnet-msbuild/skills/target-authoring",
+      "commit": "33c0c744b09ba5c8c0f73b0ec12cbedbc8806412",
+      "digest": "ced3a651b22081d2e3f351c9713d2d1d340f24751a9bf1445d46f155105aabbc",
+      "files": 1
+    },
+    {
+      "id": "troubleshoot-binlog-mcp",
+      "description": "Diagnose dotnet-msbuild binlog MCP startup failures",
+      "publisher": "dotnet",
+      "repo": "dotnet/skills",
+      "path": "plugins/dotnet-msbuild/skills/troubleshoot-binlog-mcp",
+      "commit": "33c0c744b09ba5c8c0f73b0ec12cbedbc8806412",
+      "digest": "c9a5c8abe3efe7b56f8185671c4d5d7996b530ed4340ae1f1ec01b9c53dc8f34",
+      "files": 1
+    },
+    {
+      "id": "convert-to-cpm",
+      "description": "Convert .NET projects and solutions (.sln, .slnx) to NuGet Central Package Management (CPM) using Directory.Packages.props",
+      "publisher": "dotnet",
+      "repo": "dotnet/skills",
+      "path": "plugins/dotnet-nuget/skills/convert-to-cpm",
+      "commit": "33c0c744b09ba5c8c0f73b0ec12cbedbc8806412",
+      "digest": "4ceab050d7cc8467e5d7e63d79cd1f86fc5b6d9aedc84318a9c005b29410076a",
+      "files": 7
+    },
+    {
+      "id": "template-authoring",
+      "description": "Guides creation and validation of custom dotnet new templates from existing projects",
+      "publisher": "dotnet",
+      "repo": "dotnet/skills",
+      "path": "plugins/dotnet-template-engine/skills/template-authoring",
+      "commit": "33c0c744b09ba5c8c0f73b0ec12cbedbc8806412",
+      "digest": "5487dc83a8da1e70eb8369401e057c2de36697c0a5b52b80989eca930600ce41",
+      "files": 1
+    },
+    {
+      "id": "template-comparison",
+      "description": "Compares two or more dotnet new templates side by side to help users choose between them based on parameters, feature support, frameworks..",
+      "publisher": "dotnet",
+      "repo": "dotnet/skills",
+      "path": "plugins/dotnet-template-engine/skills/template-comparison",
+      "commit": "33c0c744b09ba5c8c0f73b0ec12cbedbc8806412",
+      "digest": "b8d0443235dff9d1a6b0df95e73aab202b83ecde0cc2fb0eb4c6f1c7577d0099",
+      "files": 1
+    },
+    {
+      "id": "template-discovery",
+      "description": "Helps find, inspect, and compare (at a high level) .NET project templates",
+      "publisher": "dotnet",
+      "repo": "dotnet/skills",
+      "path": "plugins/dotnet-template-engine/skills/template-discovery",
+      "commit": "33c0c744b09ba5c8c0f73b0ec12cbedbc8806412",
+      "digest": "41292f660978f120720ec4830d0d00942a93b346b04910b34f981deb1ab9cfca",
+      "files": 1
+    },
+    {
+      "id": "template-instantiation",
+      "description": "Creates .NET projects from templates with validated parameters, smart defaults, Central Package Management adaptation, and latest NuGet v..",
+      "publisher": "dotnet",
+      "repo": "dotnet/skills",
+      "path": "plugins/dotnet-template-engine/skills/template-instantiation",
+      "commit": "33c0c744b09ba5c8c0f73b0ec12cbedbc8806412",
+      "digest": "2fa9566b18fe350773a3472010088d942ce599251e538702bf3fbe9f76785be4",
+      "files": 1
+    },
+    {
+      "id": "template-smart-defaults",
+      "description": "Applies cross-parameter default rules when creating .NET projects with dotnet new, filling gaps consistently without overriding values th..",
+      "publisher": "dotnet",
+      "repo": "dotnet/skills",
+      "path": "plugins/dotnet-template-engine/skills/template-smart-defaults",
+      "commit": "33c0c744b09ba5c8c0f73b0ec12cbedbc8806412",
+      "digest": "22a0d72237df6d37008e661f4b625e859a03e32c5d170f26e4b389252ed9f4a3",
+      "files": 1
+    },
+    {
+      "id": "template-validation",
+      "description": "Validates custom dotnet new templates for correctness before publishing",
+      "publisher": "dotnet",
+      "repo": "dotnet/skills",
+      "path": "plugins/dotnet-template-engine/skills/template-validation",
+      "commit": "33c0c744b09ba5c8c0f73b0ec12cbedbc8806412",
+      "digest": "980539de161337e37b94f3379a529839ff6323d7ae8572b5f9b2e4b9f873863d",
+      "files": 1
+    },
+    {
+      "id": "migrate-mstest-v1v2-to-v3",
+      "description": "Use this skill before answering or editing whenever an MSTest v1/v2 project is being upgraded or repaired for v3",
+      "publisher": "dotnet",
+      "repo": "dotnet/skills",
+      "path": "plugins/dotnet-test-migration/skills/migrate-mstest-v1v2-to-v3",
+      "commit": "33c0c744b09ba5c8c0f73b0ec12cbedbc8806412",
+      "digest": "64b2bd0540971cf63570cce4124979c9d68a9db46d38933636f030c167e01c17",
+      "files": 1
+    },
+    {
+      "id": "migrate-mstest-v3-to-v4",
+      "description": "Use this skill before answering, planning, or editing any MSTest 3.x-to-4.x upgrade or post-upgrade failure",
+      "publisher": "dotnet",
+      "repo": "dotnet/skills",
+      "path": "plugins/dotnet-test-migration/skills/migrate-mstest-v3-to-v4",
+      "commit": "33c0c744b09ba5c8c0f73b0ec12cbedbc8806412",
+      "digest": "2393764a6409bdc8be1c6b225faec563250838304e0d4ae3d95daab5b8878981",
+      "files": 2
+    },
+    {
+      "id": "migrate-nunit-to-mstest",
+      "description": "Convert .NET tests from NUnit 3/4 to MSTest v4 while preserving VSTest or MTP",
+      "publisher": "dotnet",
+      "repo": "dotnet/skills",
+      "path": "plugins/dotnet-test-migration/skills/migrate-nunit-to-mstest",
+      "commit": "33c0c744b09ba5c8c0f73b0ec12cbedbc8806412",
+      "digest": "0b070580ef9362dc92d2ac091d4a7a6a2aff9cd96ea161558689301ee106cbd1",
+      "files": 2
+    },
+    {
+      "id": "migrate-runsettings-to-testconfig",
+      "description": "Converts a .NET test project's .runsettings file to testconfig.json for Microsoft.Testing.Platform (MTP)",
+      "publisher": "dotnet",
+      "repo": "dotnet/skills",
+      "path": "plugins/dotnet-test-migration/skills/migrate-runsettings-to-testconfig",
+      "commit": "33c0c744b09ba5c8c0f73b0ec12cbedbc8806412",
+      "digest": "f4fe5ac4787381ea18363c2a3ac250eb44c2231e0f9f801a86e6e2f05a50b878",
+      "files": 1
+    },
+    {
+      "id": "migrate-vstest-to-mtp",
+      "description": "Use this skill before answering, planning, or editing whenever .NET tests or CI are switching from VSTest to Microsoft.Testing.Platform (..",
+      "publisher": "dotnet",
+      "repo": "dotnet/skills",
+      "path": "plugins/dotnet-test-migration/skills/migrate-vstest-to-mtp",
+      "commit": "33c0c744b09ba5c8c0f73b0ec12cbedbc8806412",
+      "digest": "ac9f975fe3271cd999af031be3d5c3df8c651800a790b72586f696c0e06e5326",
+      "files": 1
+    },
+    {
+      "id": "migrate-xunit-to-mstest",
+      "description": "Convert .NET tests from xUnit.net v2/v3 to MSTest v4 while preserving VSTest or MTP",
+      "publisher": "dotnet",
+      "repo": "dotnet/skills",
+      "path": "plugins/dotnet-test-migration/skills/migrate-xunit-to-mstest",
+      "commit": "33c0c744b09ba5c8c0f73b0ec12cbedbc8806412",
+      "digest": "7b962457a3f026fdc8df528d121619fe3058aa291fe3331015c0e43894e3d209",
+      "files": 2
+    },
+    {
+      "id": "migrate-xunit-to-xunit-v3",
+      "description": "Migrate .NET test projects from xUnit.net v2 to xunit.v3 and fix v3 breaks",
+      "publisher": "dotnet",
+      "repo": "dotnet/skills",
+      "path": "plugins/dotnet-test-migration/skills/migrate-xunit-to-xunit-v3",
+      "commit": "33c0c744b09ba5c8c0f73b0ec12cbedbc8806412",
+      "digest": "746340d74491354ae6f2a4dcb3f584fb1532be5d30ea59b46f218805c76843ed",
+      "files": 1
+    },
+    {
+      "id": "dotnet-test-runner",
+      "description": "Use for non-obvious .NET test commands, flags, repository test overlays/entry points, platform detection, or MTP hot reload: MSTest/xUnit..",
+      "publisher": "dotnet",
+      "repo": "dotnet/skills",
+      "path": "plugins/dotnet-test/skills/dotnet-test-runner",
+      "commit": "33c0c744b09ba5c8c0f73b0ec12cbedbc8806412",
+      "digest": "65724f610407b29bd40648ead5b48bd6767388b543ded143c6a25bed2873a626",
+      "files": 15,
+      "scripts": [
+        "scripts/Compute-CrapScores.ps1",
+        "scripts/CoverageData.ps1",
+        "scripts/Extract-MethodCoverage.ps1"
+      ]
+    },
+    {
+      "id": "dotnet-testability",
+      "description": "ALWAYS USE for C#/.NET (.cs/.csproj/.sln) testability audits or production seams: locating or replacing DateTime.Now/UtcNow, DateTimeOffs..",
+      "publisher": "dotnet",
+      "repo": "dotnet/skills",
+      "path": "plugins/dotnet-test/skills/dotnet-testability",
+      "commit": "33c0c744b09ba5c8c0f73b0ec12cbedbc8806412",
+      "digest": "bd57c61fd33dec81df740e3f8164a026f4d59de4142366046883e745c5510115",
+      "files": 5
+    },
+    {
+      "id": "test-authoring",
+      "description": "ALWAYS USE before writing, adding, generating, fixing, modernizing, or scaffolding tests — or finding untested source files — in ANY lang..",
+      "publisher": "dotnet",
+      "repo": "dotnet/skills",
+      "path": "plugins/dotnet-test/skills/test-authoring",
+      "commit": "33c0c744b09ba5c8c0f73b0ec12cbedbc8806412",
+      "digest": "6b0f554a768492bd97ba26c7a89ef32e95493ee6ff6de1fa1407d93bfd24ddc2",
+      "files": 32,
+      "scripts": [
+        "scripts/find_untested_sources.py"
+      ]
+    },
+    {
+      "id": "test-evidence",
+      "description": "ALWAYS USE when tagging or classifying tests with traits, proving tests detect a specific code change, or verifying/closing surviving mut..",
+      "publisher": "dotnet",
+      "repo": "dotnet/skills",
+      "path": "plugins/dotnet-test/skills/test-evidence",
+      "commit": "33c0c744b09ba5c8c0f73b0ec12cbedbc8806412",
+      "digest": "bae8689d3f54678ab5f087b165e5f9c92e1f5ac7826feaa8322bfc11e52f2439",
+      "files": 6
+    },
+    {
+      "id": "test-review",
+      "description": "ALWAYS USE for read-only test quality reviews, audits, or per-test grading in ANY language (C#/.NET, Python/pytest, JS/TS/Jest/Vitest, Ja..",
+      "publisher": "dotnet",
+      "repo": "dotnet/skills",
+      "path": "plugins/dotnet-test/skills/test-review",
+      "commit": "33c0c744b09ba5c8c0f73b0ec12cbedbc8806412",
+      "digest": "091d0cfbb8a03be75e50e34780cce88483941d4df6b9f079aa82a805bbbfaa47",
+      "files": 20
+    },
+    {
+      "id": "dotnet-aot-compat",
+      "description": "Make .NET projects compatible with Native AOT and trimming by systematically resolving IL trim/AOT analyzer warnings",
+      "publisher": "dotnet",
+      "repo": "dotnet/skills",
+      "path": "plugins/dotnet-upgrade/skills/dotnet-aot-compat",
+      "commit": "33c0c744b09ba5c8c0f73b0ec12cbedbc8806412",
+      "digest": "6ca5a19a10c1c8aebe9b4f4e82c21d65c4dd0ef1b24332c71ebda447ec9606eb",
+      "files": 2
+    },
+    {
+      "id": "migrate-dotnet10-to-dotnet11",
+      "description": "Migrate a .NET 10 project or solution to .NET 11 and resolve all breaking changes",
+      "publisher": "dotnet",
+      "repo": "dotnet/skills",
+      "path": "plugins/dotnet-upgrade/skills/migrate-dotnet10-to-dotnet11",
+      "commit": "33c0c744b09ba5c8c0f73b0ec12cbedbc8806412",
+      "digest": "f4ddc8864f81cd3563885fd8c6590c509e49e2d92c2d59de68ee775b8483be43",
+      "files": 9
+    },
+    {
+      "id": "migrate-dotnet8-to-dotnet9",
+      "description": "Migrate a .NET 8 project to .NET 9 and resolve all breaking changes",
+      "publisher": "dotnet",
+      "repo": "dotnet/skills",
+      "path": "plugins/dotnet-upgrade/skills/migrate-dotnet8-to-dotnet9",
+      "commit": "33c0c744b09ba5c8c0f73b0ec12cbedbc8806412",
+      "digest": "6586616bf89bfb50dec17f45524e13a4c8ff9fc79d2f2dedea4b80164fdb2c1c",
+      "files": 11
+    },
+    {
+      "id": "migrate-dotnet9-to-dotnet10",
+      "description": "Migrate a .NET 9 project or solution to .NET 10 and resolve all breaking changes",
+      "publisher": "dotnet",
+      "repo": "dotnet/skills",
+      "path": "plugins/dotnet-upgrade/skills/migrate-dotnet9-to-dotnet10",
+      "commit": "33c0c744b09ba5c8c0f73b0ec12cbedbc8806412",
+      "digest": "c1599b192e2fb1bf21b96b4be2836c14ca39cd793a79e196ee2d76512cfdb5ed",
+      "files": 11
+    },
+    {
+      "id": "migrate-nullable-references",
+      "description": "Enable nullable reference types in a C# project and systematically resolve all warnings",
+      "publisher": "dotnet",
+      "repo": "dotnet/skills",
+      "path": "plugins/dotnet-upgrade/skills/migrate-nullable-references",
+      "commit": "33c0c744b09ba5c8c0f73b0ec12cbedbc8806412",
+      "digest": "390c9f3ba582cf2388db28a293c65b1cf4987d80539e506c592c6503422a3353",
+      "files": 6,
+      "scripts": [
+        "scripts/Get-NullableReadiness.ps1"
+      ]
+    },
+    {
+      "id": "thread-abort-migration",
+      "description": "Guides migration of .NET Framework Thread.Abort usage to cooperative cancellation in modern .NET",
+      "publisher": "dotnet",
+      "repo": "dotnet/skills",
+      "path": "plugins/dotnet-upgrade/skills/thread-abort-migration",
+      "commit": "33c0c744b09ba5c8c0f73b0ec12cbedbc8806412",
+      "digest": "4fcacbb03926e89d46e616fc12602262e49501435e6d03c3316a8f0d3a7ef428",
+      "files": 1
+    },
+    {
+      "id": "winforms-expert",
+      "description": "Create, modify, debug, or review Windows Forms applications only when the request contains a concrete Windows Forms marker",
+      "publisher": "dotnet",
+      "repo": "dotnet/skills",
+      "path": "plugins/dotnet-winforms/skills/winforms-expert",
+      "commit": "33c0c744b09ba5c8c0f73b0ec12cbedbc8806412",
+      "digest": "1b1c45d1a1c6eef8618dca8c19da1f373d4f84adbbe95075f79f884abdf5436c",
+      "files": 1
+    },
+    {
+      "id": "csharp-expert",
+      "description": "Route C# and .NET requests to the exact installed specialist or smallest dotnet/skills marketplace plugin",
+      "publisher": "dotnet",
+      "repo": "dotnet/skills",
+      "path": "plugins/dotnet/skills/csharp-expert",
+      "commit": "33c0c744b09ba5c8c0f73b0ec12cbedbc8806412",
+      "digest": "6be47e3e29764ac4921a8fef07dbbbcab94ab1d098d10d179ea652d1b53ba81a",
+      "files": 2
+    },
+    {
+      "id": "csharp-refactoring",
+      "description": "Safely refactors C#/.NET code without changing behavior",
+      "publisher": "dotnet",
+      "repo": "dotnet/skills",
+      "path": "plugins/dotnet/skills/csharp-refactoring",
+      "commit": "33c0c744b09ba5c8c0f73b0ec12cbedbc8806412",
+      "digest": "3e4387b46608a56a432b4a0095691f0fa1867307e0dc5c3dedcd7bb5df4ce561",
+      "files": 2
+    },
+    {
+      "id": "dotnet-breaking-changes",
+      "description": "Use before changing .NET/C# code whose callers you do not control: a NuGet library, or a repo with PublicAPI.Shipped/Unshipped.txt, ApiCo..",
+      "publisher": "dotnet",
+      "repo": "dotnet/skills",
+      "path": "plugins/dotnet/skills/dotnet-breaking-changes",
+      "commit": "33c0c744b09ba5c8c0f73b0ec12cbedbc8806412",
+      "digest": "de1ebbe5cfb671073e18f09301b1054a991fae3ff6c2ecc42fa6de05ec6a8250",
+      "files": 5
+    },
+    {
+      "id": "msbuild",
+      "description": "MSBuild build-infrastructure troubleshooting and authoring",
+      "publisher": "dotnet",
+      "repo": "dotnet/skills",
+      "path": "plugins/dotnet/skills/msbuild",
+      "commit": "33c0c744b09ba5c8c0f73b0ec12cbedbc8806412",
+      "digest": "6ed22c5254e8a2283f9e32f37ff2361c7f310a9c414ba5f59d6a9cd58632f4dd",
+      "files": 17
+    },
+    {
+      "id": "setup-local-sdk",
+      "description": "Install a .NET SDK locally for safe preview testing, specific-version pinning, or reproducible team setups — without modifying the system..",
+      "publisher": "dotnet",
+      "repo": "dotnet/skills",
+      "path": "plugins/dotnet/skills/setup-local-sdk",
+      "commit": "33c0c744b09ba5c8c0f73b0ec12cbedbc8806412",
+      "digest": "8b4cba9a64e3b54ba587ad6e42b9c7a91307b5ffc289e6df19c4a9918c64222f",
+      "files": 1
+    },
+    {
+      "id": "process-api-net11",
+      "description": "Launch and supervise executable child processes (not URLs or documents opened through the shell) on .NET 11 or later with System.Diagnost..",
+      "publisher": "dotnet",
+      "repo": "dotnet/skills",
+      "path": "plugins/dotnet11/skills/process-api-net11",
+      "commit": "33c0c744b09ba5c8c0f73b0ec12cbedbc8806412",
+      "digest": "0aa0f5bfad285346e733929dd7f5d53ebe50781a06d8bb5aab020e1f5c363f7e",
+      "files": 9
+    },
+    {
+      "id": "system-text-json-net11",
+      "description": "Imperative guidance for the System.Text.Json APIs added in .NET 11: the built-in `JsonNamingPolicy.PascalCase` naming policy, and the str..",
+      "publisher": "dotnet",
+      "repo": "dotnet/skills",
+      "path": "plugins/dotnet11/skills/system-text-json-net11",
+      "commit": "33c0c744b09ba5c8c0f73b0ec12cbedbc8806412",
+      "digest": "21a7c2ba5c8043ac7ab079002c38a56c193283e5bf4cf58ec8fc1526c667f63f",
+      "files": 1
+    }
+  ],
+  "plugins": [
+    {
+      "id": "agent-sdk-dev",
+      "description": "Claude Agent SDK Development Plugin",
       "publisher": "anthropic",
-      "repo": "anthropics/skills",
-      "path": "skills/canvas-design",
-      "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
-      "digest": "31aee57ee0b7916157b5fde82187476a1ba0c43fa72e57d3d969372a15d9d164",
-      "files": 83
+      "repo": "anthropics/claude-plugins-official",
+      "path": "plugins/agent-sdk-dev",
+      "commit": "c9308d8f85c0dd11919e9c9620743e5246980241",
+      "digest": "909ff2cf1efed4638814ce38a78e015f67cbea8fd3c43d5e98a353edcbd7691e",
+      "files": 6
+    },
+    {
+      "id": "claude-code-setup",
+      "description": "Analyze codebases and recommend tailored Claude Code automations such as hooks, skills, MCP servers, and subagents",
+      "publisher": "anthropic",
+      "repo": "anthropics/claude-plugins-official",
+      "path": "plugins/claude-code-setup",
+      "commit": "c9308d8f85c0dd11919e9c9620743e5246980241",
+      "digest": "f5afa527f0b250900be1ed002f7a00d27ed0cb870f1a5279a521c473e19c58ce",
+      "files": 10,
+      "skills": [
+        "claude-automation-recommender"
+      ]
+    },
+    {
+      "id": "claude-md-management",
+      "description": "Tools to maintain and improve CLAUDE.md files - audit quality, capture session learnings, and keep project memory current",
+      "publisher": "anthropic",
+      "repo": "anthropics/claude-plugins-official",
+      "path": "plugins/claude-md-management",
+      "commit": "c9308d8f85c0dd11919e9c9620743e5246980241",
+      "digest": "2f2507b0eb47208cb152b50c073e9d7cf224a13066cdaeb20d3da441415c522b",
+      "files": 10,
+      "skills": [
+        "claude-md-improver"
+      ]
+    },
+    {
+      "id": "code-review",
+      "description": "Automated code review for pull requests using multiple specialized agents with confidence-based scoring",
+      "publisher": "anthropic",
+      "repo": "anthropics/claude-plugins-official",
+      "path": "plugins/code-review",
+      "commit": "c9308d8f85c0dd11919e9c9620743e5246980241",
+      "digest": "2bc9c2c5b3257ed0e41b3af100e8647cf3a362212a5978169e684cccd70bb3c9",
+      "files": 4
+    },
+    {
+      "id": "code-simplifier",
+      "description": "Agent that simplifies and refines code for clarity, consistency, and maintainability while preserving functionality",
+      "publisher": "anthropic",
+      "repo": "anthropics/claude-plugins-official",
+      "path": "plugins/code-simplifier",
+      "commit": "c9308d8f85c0dd11919e9c9620743e5246980241",
+      "digest": "6f59d6e23beeff9f895de29452e69953ecba1f7d445453dc29d3e7038569cba7",
+      "files": 3
+    },
+    {
+      "id": "commit-commands",
+      "description": "Streamline your git workflow with simple commands for committing, pushing, and creating pull requests",
+      "publisher": "anthropic",
+      "repo": "anthropics/claude-plugins-official",
+      "path": "plugins/commit-commands",
+      "commit": "c9308d8f85c0dd11919e9c9620743e5246980241",
+      "digest": "ea3abba7d031aa9ef12cca38a290f5fa2edbdc37c2b8f9735835fee23cc20f97",
+      "files": 6
+    },
+    {
+      "id": "explanatory-output-style",
+      "description": "Adds educational insights about implementation choices and codebase patterns (mimics the deprecated Explanatory output style)",
+      "publisher": "anthropic",
+      "repo": "anthropics/claude-plugins-official",
+      "path": "plugins/explanatory-output-style",
+      "commit": "c9308d8f85c0dd11919e9c9620743e5246980241",
+      "digest": "71db497962ede367f0f936102293a39a55385214a4053573f3257c9e76795680",
+      "files": 5,
+      "scripts": [
+        "hooks-handlers/session-start.sh"
+      ],
+      "hooks": [
+        "SessionStart: bash \"${CLAUDE_PLUGIN_ROOT}/hooks-handlers/session-start.sh\""
+      ]
+    },
+    {
+      "id": "feature-dev",
+      "description": "Comprehensive feature development workflow with specialized agents for codebase exploration, architecture design, and quality review",
+      "publisher": "anthropic",
+      "repo": "anthropics/claude-plugins-official",
+      "path": "plugins/feature-dev",
+      "commit": "c9308d8f85c0dd11919e9c9620743e5246980241",
+      "digest": "ef2d18b988ac66147458d99dd544fdc2713c823da50e932277b357207a362345",
+      "files": 7
+    },
+    {
+      "id": "hookify",
+      "description": "Easily create hooks to prevent unwanted behaviors by analyzing conversation patterns",
+      "publisher": "anthropic",
+      "repo": "anthropics/claude-plugins-official",
+      "path": "plugins/hookify",
+      "commit": "c9308d8f85c0dd11919e9c9620743e5246980241",
+      "digest": "615fb4e3e2491c9fb45f92911d06d45e7b3db545c714bcc84aadc128d1196df3",
+      "files": 25,
+      "scripts": [
+        "core/__init__.py",
+        "core/config_loader.py",
+        "core/rule_engine.py",
+        "hooks/__init__.py",
+        "hooks/posttooluse.py",
+        "hooks/pretooluse.py",
+        "hooks/stop.py",
+        "hooks/userpromptsubmit.py",
+        "matchers/__init__.py",
+        "utils/__init__.py"
+      ],
+      "skills": [
+        "writing-rules"
+      ],
+      "hooks": [
+        "PostToolUse: python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/posttooluse.py\"",
+        "PreToolUse: python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/pretooluse.py\"",
+        "Stop: python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/stop.py\"",
+        "UserPromptSubmit: python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/userpromptsubmit.py\""
+      ]
+    },
+    {
+      "id": "learning-output-style",
+      "description": "Interactive learning mode that requests meaningful code contributions at decision points (mimics the unshipped Learning output style)",
+      "publisher": "anthropic",
+      "repo": "anthropics/claude-plugins-official",
+      "path": "plugins/learning-output-style",
+      "commit": "c9308d8f85c0dd11919e9c9620743e5246980241",
+      "digest": "73e4c48ea6d2e48300382958a49051bd939de92b2f2d961c91c88876c2382ca4",
+      "files": 5,
+      "scripts": [
+        "hooks-handlers/session-start.sh"
+      ],
+      "hooks": [
+        "SessionStart: bash \"${CLAUDE_PLUGIN_ROOT}/hooks-handlers/session-start.sh\""
+      ]
+    },
+    {
+      "id": "mcp-server-dev",
+      "description": "Skills for designing and building MCP servers that work seamlessly with Claude — guides you through deployment models (remote HTTP, MCPB,..",
+      "publisher": "anthropic",
+      "repo": "anthropics/claude-plugins-official",
+      "path": "plugins/mcp-server-dev",
+      "commit": "c9308d8f85c0dd11919e9c9620743e5246980241",
+      "digest": "7d299dac4aa2604d423cf05f811a9a955a10928e9934dff7e301787578fea93f",
+      "files": 22,
+      "skills": [
+        "build-mcp-app",
+        "build-mcp-server",
+        "build-mcpb"
+      ]
+    },
+    {
+      "id": "playground",
+      "description": "Creates interactive HTML playgrounds — self-contained single-file explorers with visual controls, live preview, and prompt output with co..",
+      "publisher": "anthropic",
+      "repo": "anthropics/claude-plugins-official",
+      "path": "plugins/playground",
+      "commit": "c9308d8f85c0dd11919e9c9620743e5246980241",
+      "digest": "da57a9b2ac5771d0df21b116d5c8dedd50a48e046b14f4bdc3ff4a3d1e09f45b",
+      "files": 10,
+      "skills": [
+        "playground"
+      ]
+    },
+    {
+      "id": "pr-review-toolkit",
+      "description": "Comprehensive PR review agents specializing in comments, tests, error handling, type design, code quality, and code simplification",
+      "publisher": "anthropic",
+      "repo": "anthropics/claude-plugins-official",
+      "path": "plugins/pr-review-toolkit",
+      "commit": "c9308d8f85c0dd11919e9c9620743e5246980241",
+      "digest": "60404dd53f12d9a98bd2e89b22efddd1f376009703c97a7963dd58d6605462c9",
+      "files": 10
+    },
+    {
+      "id": "ralph-loop",
+      "description": "Continuous self-referential AI loops for interactive iterative development, implementing the Ralph Wiggum technique",
+      "publisher": "anthropic",
+      "repo": "anthropics/claude-plugins-official",
+      "path": "plugins/ralph-loop",
+      "commit": "c9308d8f85c0dd11919e9c9620743e5246980241",
+      "digest": "f1bde67258c51296a315195028dd386063f122db7da0739aff96a5dd9cf40656",
+      "files": 9,
+      "scripts": [
+        "hooks/stop-hook.sh",
+        "scripts/setup-ralph-loop.sh"
+      ],
+      "hooks": [
+        "Stop: bash \"${CLAUDE_PLUGIN_ROOT}/hooks/stop-hook.sh\""
+      ]
+    },
+    {
+      "id": "session-report",
+      "description": "Generate an explorable HTML report of Claude Code session usage — tokens, cache efficiency, subagents, skills, and the most expensive pro..",
+      "publisher": "anthropic",
+      "repo": "anthropics/claude-plugins-official",
+      "path": "plugins/session-report",
+      "commit": "c9308d8f85c0dd11919e9c9620743e5246980241",
+      "digest": "36643eae0f649f925889e1c8811a7e4af78c26975d3649ba27cf284ef41e6b6f",
+      "files": 5,
+      "scripts": [
+        "skills/session-report/analyze-sessions.mjs"
+      ],
+      "skills": [
+        "session-report"
+      ]
     }
   ],
   "servers": [

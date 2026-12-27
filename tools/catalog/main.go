@@ -10,10 +10,16 @@
 package main
 
 import (
+	"archive/tar"
+	"bytes"
+	"compress/gzip"
 	"context"
 	"encoding/json"
+	"errors"
 	"flag"
 	"fmt"
+	"io"
+	"maps"
 	"net/http"
 	"net/url"
 	"os"
@@ -24,6 +30,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/nandha-kumar-hajari/dxai/internal/catalog"
@@ -38,25 +45,53 @@ const (
 	dataDir  = "internal/catalog/data"
 )
 
+// source is one repository. Patterns name folders, with "*" for one level.
+type source struct {
+	Repo     string   `json:"repo"`
+	Evidence string   `json:"evidence"` // the publisher's own page that links to the repo
+	Skills   []string `json:"skills"`
+	Plugins  []string `json:"plugins"`
+	// Prefix puts the publisher's name before names that say too little alone.
+	Prefix bool `json:"prefix"`
+}
+
 type sources struct {
 	Publishers []struct {
 		catalog.Publisher
-		Repo   string   `json:"repo"`
-		Skills []string `json:"skills"`
+		Sources []source `json:"sources"`
 	} `json:"publishers"`
 	Servers []catalog.Server `json:"servers"`
 }
 
 func main() {
 	accept := flag.String("accept", "", "comma-separated held items a person has read and accepts")
+	recheck := flag.Bool("recheck", false, "run the checks again on items that did not change")
 	flag.Parse()
-	if err := run(strings.Split(*accept, ",")); err != nil {
+	b := builder{ctx: context.Background(), accepted: strings.Split(*accept, ","), recheck: *recheck}
+	if err := b.run(); err != nil {
 		fmt.Fprintln(os.Stderr, "catalog:", err)
 		os.Exit(1)
 	}
 }
 
-func run(accepted []string) error {
+type builder struct {
+	ctx      context.Context
+	accepted []string
+	recheck  bool
+	previous *catalog.Catalog
+	seen     seenList
+	mu       sync.Mutex // guards seen
+}
+
+// result is what one repository gave, in a fixed order.
+type result struct {
+	skills  []catalog.Skill
+	plugins []catalog.Plugin
+	log     strings.Builder
+	err     error
+}
+
+func (b *builder) run() error {
 	raw, err := os.ReadFile("tools/catalog/sources.json")
 	if err != nil {
 		return err
@@ -65,23 +100,59 @@ func run(accepted []string) error {
 	if err := json.Unmarshal(raw, &src); err != nil {
 		return err
 	}
-	previous, err := catalog.Load()
-	if err != nil {
-		previous = &catalog.Catalog{}
+	if b.previous, err = catalog.Load(); err != nil {
+		b.previous = &catalog.Catalog{}
 	}
-	ctx := context.Background()
-	cutoff := time.Now().AddDate(0, 0, -waitDays)
+	if b.seen, err = readSeen(); err != nil {
+		return err
+	}
+	var results []*result
+	var wg sync.WaitGroup
+	for _, p := range src.Publishers {
+		for _, from := range p.Sources {
+			r := &result{}
+			results = append(results, r)
+			wg.Add(1)
+			go func() {
+				defer wg.Done()
+				b.read(p.ID, from, r)
+			}()
+		}
+	}
+	wg.Wait()
+
 	out := catalog.Catalog{Version: 1}
 	for _, p := range src.Publishers {
 		out.Publishers = append(out.Publishers, p.Publisher)
-		if p.Repo == "" {
-			continue
+	}
+	failed := 0
+	taken := map[string]bool{}
+	for _, r := range results {
+		fmt.Print(r.log.String())
+		if r.err != nil {
+			fmt.Printf("failed  %v\n", r.err)
+			failed++
 		}
-		skills, err := readSkills(ctx, p.ID, p.Repo, p.Skills, cutoff, previous, accepted)
-		if err != nil {
-			return fmt.Errorf("%s: %w", p.Repo, err)
+		for _, sk := range r.skills {
+			// Two publishers can use one name; the later one gets a prefix.
+			if taken[sk.ID] {
+				sk.ID = sk.Publisher + "-" + sk.ID
+			}
+			if taken[sk.ID] {
+				return fmt.Errorf("two skills are called %s", sk.ID)
+			}
+			taken[sk.ID] = true
+			out.Skills = append(out.Skills, sk)
 		}
-		out.Skills = append(out.Skills, skills...)
+	}
+	for _, r := range results {
+		for _, p := range r.plugins {
+			if taken[p.ID] {
+				return fmt.Errorf("%s is both a skill and a plugin", p.ID)
+			}
+			taken[p.ID] = true
+			out.Plugins = append(out.Plugins, p)
+		}
 	}
 	for _, s := range src.Servers {
 		if s.NPM != nil {
@@ -97,63 +168,304 @@ func run(accepted []string) error {
 	if err != nil {
 		return err
 	}
-	return fsx.WriteAtomic(filepath.Join(dataDir, "catalog.json"), append(enc, '\n'), 0o644)
+	if err := fsx.WriteAtomic(filepath.Join(dataDir, "catalog.json"), append(enc, '\n'), 0o644); err != nil {
+		return err
+	}
+	fmt.Printf("\n%d skills, %d plugins, %d servers\n", len(out.Skills), len(out.Plugins), len(out.Servers))
+	if err := b.seen.save(); err != nil {
+		return err
+	}
+	if failed > 0 {
+		return fmt.Errorf("%d sources failed and kept their previous versions", failed)
+	}
+	return nil
 }
 
-func readSkills(ctx context.Context, publisher, repo string, folders []string, cutoff time.Time, previous *catalog.Catalog, accepted []string) ([]catalog.Skill, error) {
-	commit, err := commitBefore(ctx, repo, cutoff)
-	if err != nil {
-		return nil, err
+// keep returns what the last catalogue had from a repository, so a failed
+// download never empties it.
+func (b *builder) keep(repo string, r *result) {
+	for _, sk := range b.previous.Skills {
+		if sk.Repo == repo {
+			r.skills = append(r.skills, sk)
+		}
 	}
-	body, err := store.GitHub(ctx, repo, commit)
-	if err != nil {
-		return nil, err
+	for _, p := range b.previous.Plugins {
+		if p.Repo == repo {
+			r.plugins = append(r.plugins, p)
+		}
 	}
-	defer body.Close()
-	trees, err := store.Extract(body, folders)
-	if err != nil {
-		return nil, err
+}
+
+func (b *builder) read(publisher string, from source, r *result) {
+	fail := func(err error) {
+		r.err = fmt.Errorf("%s: %w", from.Repo, err)
+		r.skills, r.plugins = nil, nil
+		b.keep(from.Repo, r)
 	}
-	var out []catalog.Skill
-	for _, folder := range folders {
-		files := trees[folder]
-		id := path.Base(folder)
-		sk := catalog.Skill{ID: id, Publisher: publisher, Repo: repo, Path: folder, Commit: commit,
-			Digest: fsx.HashFiles(files), Files: len(files), Scripts: check.Scripts(files)}
-		old, had := previous.Skill(id)
-		if had && old.Digest == sk.Digest {
-			out = append(out, old) // unchanged: keep the version people already have
+	if err := proven(b.ctx, from); err != nil {
+		fail(err)
+		return
+	}
+	commit, err := b.pick(from.Repo)
+	if err != nil {
+		fail(err)
+		return
+	}
+	body, err := store.GitHub(b.ctx, from.Repo, commit)
+	if err != nil {
+		fail(err)
+		return
+	}
+	archive, err := io.ReadAll(body)
+	body.Close()
+	if err != nil {
+		fail(err)
+		return
+	}
+	names, err := fileNames(archive)
+	if err != nil {
+		fail(err)
+		return
+	}
+	licensed := hasLicence(names)
+	base := catalog.Skill{Publisher: publisher, Repo: from.Repo, Commit: commit}
+	if from.Prefix {
+		base.ID = publisher + "-"
+	}
+	for _, folder := range match(names, from.Skills, "SKILL.md") {
+		if sk, _, ok := b.item(archive, base, folder, licensed, false, r); ok {
+			r.skills = append(r.skills, sk)
+		}
+	}
+	for _, folder := range match(names, from.Plugins, ".claude-plugin/plugin.json") {
+		sk, files, ok := b.item(archive, base, folder, licensed, true, r)
+		if !ok {
 			continue
 		}
-		findings := check.Files(files)
-		if !setup.ValidName(id) || files["SKILL.md"] == nil {
-			findings = append(findings, check.Finding{Severity: check.Reject, Path: folder, Reason: "is not a skill"})
-		}
-		if !hasLicence(files) {
-			findings = append(findings, check.Finding{Severity: check.Reject, Path: folder, Reason: "has no licence file"})
-		}
-		if had && len(sk.Scripts) > len(old.Scripts) {
-			findings = append(findings, check.Finding{Severity: check.Hold, Path: folder, Reason: "adds scripts"})
-		}
-		for _, f := range findings {
-			fmt.Printf("%-7s %s: %s\n", f.Severity, id, f)
-		}
-		switch {
-		case check.Rejected(findings), len(findings) > 0 && !slices.Contains(accepted, id):
-			if had {
-				out = append(out, old)
+		p := catalog.Plugin{Skill: sk}
+		if files != nil {
+			if p, err = describe(sk, files); err != nil {
+				fmt.Fprintf(&r.log, "reject  %s: %v\n", sk.ID, err)
+				continue
 			}
-			continue
+		} else if old, ok := b.previous.Plugin(sk.ID); ok {
+			p = old
 		}
-		sk.Description = description(string(files["SKILL.md"]))
-		out = append(out, sk)
-		fmt.Printf("ok      %s: %d files, %d scripts\n", id, sk.Files, len(sk.Scripts))
+		r.plugins = append(r.plugins, p)
+	}
+}
+
+// item checks one folder. files is nil when the previous version is kept.
+func (b *builder) item(archive []byte, sk catalog.Skill, folder string, licensed, plugin bool, r *result) (catalog.Skill, map[string][]byte, bool) {
+	id := sk.ID + strings.ToLower(path.Base(folder))
+	old, had := b.old(sk.Repo, folder, plugin)
+	log := func(f check.Finding) { fmt.Fprintf(&r.log, "%-7s %s: %s\n", f.Severity, id, f) }
+	trees, err := store.Extract(bytes.NewReader(archive), []string{folder})
+	if err != nil {
+		log(check.Finding{Severity: check.Reject, Path: folder, Reason: err.Error()})
+		return old, nil, had
+	}
+	files := trees[folder]
+	sk.ID, sk.Path, sk.Digest, sk.Files, sk.Scripts = id, folder, fsx.HashFiles(files), len(files), check.Scripts(files)
+	if had && old.Digest == sk.Digest && !b.recheck {
+		return old, nil, true // unchanged: keep the version people already have
+	}
+	findings := check.Files(files)
+	if !setup.ValidName(id) {
+		findings = append(findings, check.Finding{Severity: check.Reject, Path: folder, Reason: "has an unusable name"})
+	}
+	if !licensed && !hasLicence(slices.Collect(maps.Keys(files))) {
+		findings = append(findings, check.Finding{Severity: check.Reject, Path: folder, Reason: "has no licence file"})
+	}
+	if had && len(sk.Scripts) > len(old.Scripts) {
+		findings = append(findings, check.Finding{Severity: check.Hold, Path: folder, Reason: "adds scripts"})
+	}
+	if !plugin {
+		sk.Description = description(files["SKILL.md"])
+		if sk.Description == "" {
+			findings = append(findings, check.Finding{Severity: check.Reject, Path: folder, Reason: "has no description"})
+		}
+	}
+	for _, f := range findings {
+		log(f)
+	}
+	if check.Rejected(findings) || len(findings) > 0 && !slices.Contains(b.accepted, id) {
+		// Never keep a version that the checks now rule out.
+		return old, nil, had && old.Digest != sk.Digest
+	}
+	return sk, files, true
+}
+
+func (b *builder) old(repo, folder string, plugin bool) (catalog.Skill, bool) {
+	if plugin {
+		for _, p := range b.previous.Plugins {
+			if p.Repo == repo && p.Path == folder {
+				return p.Skill, true
+			}
+		}
+		return catalog.Skill{}, false
+	}
+	for _, sk := range b.previous.Skills {
+		if sk.Repo == repo && sk.Path == folder {
+			return sk, true
+		}
+	}
+	return catalog.Skill{}, false
+}
+
+// describe lists what a plugin holds. Parts in unusual places are refused,
+// because dxai could not promise to leave them out.
+func describe(sk catalog.Skill, files map[string][]byte) (catalog.Plugin, error) {
+	p := catalog.Plugin{Skill: sk}
+	var manifest map[string]json.RawMessage
+	if err := json.Unmarshal(files[".claude-plugin/plugin.json"], &manifest); err != nil {
+		return p, fmt.Errorf("plugin.json: %w", err)
+	}
+	known := []string{"$schema", "name", "version", "description", "author", "homepage", "repository", "license", "keywords", "displayName", "category", "tags"}
+	for key := range manifest {
+		if !slices.Contains(known, key) {
+			return p, fmt.Errorf("plugin.json sets %q, which dxai does not read", key)
+		}
+	}
+	var text string
+	if err := json.Unmarshal(manifest["description"], &text); err != nil {
+		return p, fmt.Errorf("plugin.json: %w", err)
+	}
+	p.Description = firstSentence(text)
+	for name := range files {
+		if parts := strings.Split(name, "/"); len(parts) == 3 && parts[0] == "skills" && parts[2] == "SKILL.md" {
+			p.Skills = append(p.Skills, parts[1])
+		}
+	}
+	slices.Sort(p.Skills)
+	if raw := files["hooks/hooks.json"]; raw != nil {
+		var err error
+		if p.Hooks, err = hookCommands(raw); err != nil {
+			return p, fmt.Errorf("hooks.json: %w", err)
+		}
+	}
+	if raw := files[".mcp.json"]; raw != nil {
+		var f struct {
+			Servers map[string]struct {
+				URL     string            `json:"url"`
+				Headers map[string]string `json:"headers"`
+			} `json:"mcpServers"`
+		}
+		if err := json.Unmarshal(raw, &f); err != nil {
+			return p, fmt.Errorf(".mcp.json: %w", err)
+		}
+		for _, name := range slices.Sorted(maps.Keys(f.Servers)) {
+			srv := f.Servers[name]
+			id := strings.ToLower(name)
+			if strings.HasPrefix(srv.URL, "https://") && len(srv.Headers) == 0 && setup.ValidName(id) {
+				p.Servers = append(p.Servers, catalog.Server{ID: id, Publisher: sk.Publisher, Description: "From the plugin " + sk.ID, URL: srv.URL})
+			} else {
+				p.Skipped = append(p.Skipped, "the server "+name+", which starts a program or needs a key")
+			}
+		}
+	}
+	for file, what := range map[string]string{".lsp.json": "a language server", "monitors/monitors.json": "background monitors", "settings.json": "settings"} {
+		if files[file] != nil {
+			p.Skipped = append(p.Skipped, what)
+		}
+	}
+	slices.Sort(p.Skipped)
+	return p, nil
+}
+
+func hookCommands(raw []byte) ([]string, error) {
+	var f struct {
+		Hooks map[string][]struct {
+			Hooks []struct {
+				Type    string `json:"type"`
+				Command string `json:"command"`
+			} `json:"hooks"`
+		} `json:"hooks"`
+	}
+	if err := json.Unmarshal(raw, &f); err != nil {
+		return nil, err
+	}
+	var out []string
+	for _, event := range slices.Sorted(maps.Keys(f.Hooks)) {
+		for _, group := range f.Hooks[event] {
+			for _, h := range group.Hooks {
+				line := event + ": " + h.Command
+				if h.Command == "" {
+					line = event + ": a hook of type " + h.Type
+				}
+				if !slices.Contains(out, line) {
+					out = append(out, line)
+				}
+			}
+		}
 	}
 	return out, nil
 }
 
-func hasLicence(files map[string][]byte) bool {
-	for p := range files {
+// proven checks that the publisher's own page still links to the repository.
+func proven(ctx context.Context, from source) error {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, from.Evidence, nil)
+	if err != nil {
+		return err
+	}
+	req.Header.Set("User-Agent", "Mozilla/5.0 (compatible; dxai-catalog)")
+	res, err := (&http.Client{Timeout: 30 * time.Second}).Do(req)
+	if err != nil {
+		return err
+	}
+	defer res.Body.Close()
+	page, err := io.ReadAll(io.LimitReader(res.Body, 20<<20))
+	if err != nil {
+		return err
+	}
+	text := strings.NewReplacer(`\u002F`, "/", `\u002f`, "/", `\/`, "/", "%2F", "/").Replace(string(page))
+	link := regexp.MustCompile(`(?i)github\.com/` + regexp.QuoteMeta(from.Repo) + `([^A-Za-z0-9_-]|$)`)
+	if res.StatusCode != http.StatusOK || !link.MatchString(text) {
+		return fmt.Errorf("%s does not link to it (%s)", from.Evidence, res.Status)
+	}
+	return nil
+}
+
+func fileNames(archive []byte) ([]string, error) {
+	gz, err := gzip.NewReader(bytes.NewReader(archive))
+	if err != nil {
+		return nil, err
+	}
+	var names []string
+	for tr := tar.NewReader(gz); ; {
+		h, err := tr.Next()
+		if errors.Is(err, io.EOF) {
+			return names, nil
+		}
+		if err != nil {
+			return nil, err
+		}
+		if _, name, ok := strings.Cut(h.Name, "/"); ok && h.Typeflag == tar.TypeReg {
+			names = append(names, name)
+		}
+	}
+}
+
+// match finds folders that fit a pattern and hold the marker file.
+func match(names, patterns []string, marker string) []string {
+	var out []string
+	for _, name := range names {
+		folder, ok := strings.CutSuffix(name, "/"+marker)
+		if !ok {
+			continue
+		}
+		for _, pattern := range patterns {
+			if fits, _ := path.Match(pattern, folder); fits && !slices.Contains(out, folder) {
+				out = append(out, folder)
+			}
+		}
+	}
+	slices.Sort(out)
+	return out
+}
+
+func hasLicence(names []string) bool {
+	for _, p := range names {
 		if strings.HasPrefix(strings.ToLower(p), "licen") {
 			return true
 		}
@@ -161,15 +473,24 @@ func hasLicence(files map[string][]byte) bool {
 	return false
 }
 
-var descriptionRE = regexp.MustCompile(`(?m)^description:\s*(.+)$`)
+var descriptionRE = regexp.MustCompile(`(?m)^description:[ \t]*(.*)((?:\n[ \t]+.*)*)`)
 
-// description takes the first sentence of a skill's own description.
-func description(md string) string {
-	m := descriptionRE.FindStringSubmatch(md)
+// description takes the first sentence of a skill's own description, which
+// may continue on indented lines.
+func description(md []byte) string {
+	m := descriptionRE.FindStringSubmatch(strings.ReplaceAll(string(md), "\r\n", "\n"))
 	if m == nil {
 		return ""
 	}
-	text := strings.Trim(strings.TrimSpace(m[1]), `"'`)
+	first := strings.TrimSpace(m[1])
+	if first == "|" || first == ">" || first == "|-" || first == ">-" {
+		first = ""
+	}
+	return firstSentence(strings.Trim(strings.Join(strings.Fields(first+" "+m[2]), " "), `"'`))
+}
+
+func firstSentence(text string) string {
+	text = strings.TrimSpace(text)
 	if first, _, ok := strings.Cut(text, ". "); ok {
 		text = first
 	}
@@ -177,35 +498,6 @@ func description(md string) string {
 		text = strings.TrimSpace(string(r[:137])) + "..."
 	}
 	return strings.TrimSuffix(text, ".")
-}
-
-func commitBefore(ctx context.Context, repo string, t time.Time) (string, error) {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet,
-		"https://api.github.com/repos/"+repo+"/commits?per_page=1&until="+url.QueryEscape(t.UTC().Format(time.RFC3339)), nil)
-	if err != nil {
-		return "", err
-	}
-	if token := os.Getenv("GITHUB_TOKEN"); token != "" {
-		req.Header.Set("Authorization", "Bearer "+token)
-	}
-	res, err := (&http.Client{Timeout: 30 * time.Second}).Do(req)
-	if err != nil {
-		return "", err
-	}
-	defer res.Body.Close()
-	if res.StatusCode != http.StatusOK {
-		return "", fmt.Errorf("GitHub answered %s", res.Status)
-	}
-	var commits []struct {
-		SHA string `json:"sha"`
-	}
-	if err := json.NewDecoder(res.Body).Decode(&commits); err != nil {
-		return "", err
-	}
-	if len(commits) == 0 {
-		return "", fmt.Errorf("no commit older than %d days", waitDays)
-	}
-	return commits[0].SHA, nil
 }
 
 // lockNPM resolves a server to an exact version and writes its full lockfile.

@@ -44,6 +44,9 @@ var (
 	pipeToShell  = regexp.MustCompile(`(?i)\b(curl|wget|iwr|irm)\b[^\n|]{0,200}\|\s*(sudo\s+)?(ba|z|da)?sh\b|\|\s*iex\b`)
 	encodedBlob  = regexp.MustCompile(`[A-Za-z0-9+/]{1000}`)
 	hiddenEval   = regexp.MustCompile(`runInThisContext|eval\s*\(\s*(atob|Buffer\.from|base64)|exec\s*\(\s*(base64|zlib|codecs)\b`)
+	ownHooks     = regexp.MustCompile(`(?m)^hooks:`)
+	anyCommand   = regexp.MustCompile(`(?m)^allowed-tools:.*\bBash(\s*[,\]]|\s*$|\(\s*\*)|^\s+-\s*Bash\s*$`)
+	runsOnLoad   = regexp.MustCompile("(?m)(^|\\s)!`[^`\n]+`|^```!")
 	scriptExts   = map[string]bool{".py": true, ".sh": true, ".bash": true, ".js": true, ".mjs": true, ".cjs": true, ".ts": true, ".ps1": true, ".bat": true, ".cmd": true, ".rb": true, ".pl": true}
 	programExts  = map[string]bool{".exe": true, ".dll": true, ".dylib": true, ".so": true, ".node": true, ".pyc": true, ".jar": true, ".wasm": true, ".msi": true, ".pkg": true, ".dmg": true}
 )
@@ -80,6 +83,20 @@ func Files(files map[string][]byte) []Finding {
 		if ext == ".md" && runOnInstall.MatchString(text) {
 			add(Reject, p, "tells the agent to run something on install")
 		}
+		if ext == ".md" {
+			header := frontMatter(text)
+			if ownHooks.MatchString(header) {
+				add(Reject, p, "sets up its own hooks in its header")
+			}
+			if path.Base(p) == "SKILL.md" {
+				if anyCommand.MatchString(header) {
+					add(Hold, p, "asks to run any command without asking you")
+				}
+				if runsOnLoad.MatchString(text) {
+					add(Hold, p, "runs a command as soon as it is opened")
+				}
+			}
+		}
 		if pipeToShell.MatchString(text) {
 			add(Hold, p, "downloads a script and runs it")
 		}
@@ -94,6 +111,16 @@ func Files(files map[string][]byte) []Finding {
 		return out[i].Path+out[i].Reason < out[j].Path+out[j].Reason
 	})
 	return out
+}
+
+// frontMatter returns the settings between the two "---" lines at the top.
+func frontMatter(text string) string {
+	rest, ok := strings.CutPrefix(strings.ReplaceAll(text, "\r\n", "\n"), "---\n")
+	if !ok {
+		return ""
+	}
+	header, _, _ := strings.Cut(rest, "\n---")
+	return header
 }
 
 // Rejected reports whether any finding rules the files out.
