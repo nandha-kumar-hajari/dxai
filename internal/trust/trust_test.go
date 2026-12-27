@@ -45,6 +45,12 @@ func TestEveryKindOfProjectItemIsFound(t *testing.T) {
 	put(t, root, ".codex/config.toml", "[mcp_servers.y]\ncommand=\"z\"\n")
 	put(t, root, ".agents/skills/s/SKILL.md", "hi")
 	put(t, root, "dxai.toml", "version = 1")
+	put(t, root, ".github/hooks/h.json", "{}")
+	put(t, root, ".github/workflows/ci.yml", "not for agents")
+	put(t, root, ".opencode/plugins/p.js", "x")
+	put(t, root, "opencode.json", "{}")
+	put(t, root, ".gemini/settings.json", "{}")
+	put(t, root, ".grok/config.toml", "")
 	put(t, root, "AGENTS.md", "normal")
 	put(t, root, "CLAUDE.md", "hidden \U000E0041")
 	put(t, root, "sub/.mcp.json", `{}`)
@@ -52,7 +58,7 @@ func TestEveryKindOfProjectItemIsFound(t *testing.T) {
 	for _, it := range scan(t, root, filepath.Join(root, "sub")) {
 		got = append(got, it.Path)
 	}
-	want := ".agents .claude/settings.json .claude/skills .codex/config.toml .mcp.json CLAUDE.md dxai.toml sub/.mcp.json"
+	want := ".agents .claude/settings.json .claude/skills .codex/config.toml .gemini .github/hooks .grok .mcp.json .opencode CLAUDE.md dxai.toml opencode.json sub/.mcp.json"
 	if strings.Join(got, " ") != want {
 		t.Errorf("got  %v\nwant %s", got, want)
 	}

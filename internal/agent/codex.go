@@ -96,9 +96,9 @@ func (Codex) Plan(path string, s Session) (Plan, error) {
 			return p, err
 		}
 	}
-	if len(s.Skills) > 0 {
+	if skills := allSkills(s); len(skills) > 0 {
 		// Codex only finds skills in fixed folders, so point it at ours in words.
-		if err := set("developer_instructions", strings.TrimSpace(user.Instructions+"\n\n"+skillList(s.Skills))); err != nil {
+		if err := set("developer_instructions", strings.TrimSpace(user.Instructions+"\n\n"+skillList(skills))); err != nil {
 			return p, err
 		}
 	}
@@ -135,10 +135,10 @@ func codexUntrusted(p *Plan, s Session, user codexConfig, set func(string, any) 
 	for _, it := range s.Untrusted {
 		switch {
 		case strings.Contains(it.Path, ".codex/") && !strings.HasSuffix(it.Path, "/skills"):
-			if codexTrusts(user, s.Dir) {
-				return fmt.Errorf("Codex already trusts this project, so %s cannot be left out. Review it and approve it, or remove it", it.Path)
+			if codexTrusts(user, s.Dir) || hasFlag(s.UserArgs, "--trust") {
+				return alreadyTrusted("Codex", it)
 			}
-		case it.Agent == "codex":
+		case it.For("codex") && len(it.Agents) > 0:
 			found, err := skillFiles(s.Dir)
 			if err != nil {
 				return err

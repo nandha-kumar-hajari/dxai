@@ -49,7 +49,7 @@ func (a *app) launch(ag agent.Agent, args []string) int {
 			fmt.Fprintln(a.out, commandLine(path, args))
 			return 0
 		}
-		return a.start(path, args)
+		return a.start(path, args, nil)
 	}
 
 	untrusted, err := a.reviewProject(ag, explain)
@@ -82,20 +82,35 @@ func (a *app) launch(ag agent.Agent, args []string) int {
 			return a.fail("not starting %s: %v. To start it without dxai, add --plain", ag.Name(), err)
 		}
 		a.say("%v. Starting %s without dxai's Setup", err, ag.Name())
-		return a.start(path, args)
+		return a.start(path, args, nil)
 	}
 	for _, n := range plan.Notes {
 		a.say("%s", n)
 	}
-	return a.start(plan.Path, plan.Args)
+	return a.start(plan.Path, plan.Args, plan.Env)
 }
 
-func (a *app) start(path string, args []string) int {
-	code, err := a.replace(path, args, os.Environ())
+func (a *app) start(path string, args, env []string) int {
+	code, err := a.replace(path, args, withEnv(os.Environ(), env))
 	if err != nil {
 		return a.fail("could not start %s: %v", path, err)
 	}
 	return code
+}
+
+// withEnv sets variables, replacing earlier values: programs disagree about
+// which one wins when a name appears twice.
+func withEnv(env, add []string) []string {
+	names := map[string]bool{}
+	for _, kv := range add {
+		name, _, _ := strings.Cut(kv, "=")
+		names[name] = true
+	}
+	out := slices.DeleteFunc(env, func(kv string) bool {
+		name, _, _ := strings.Cut(kv, "=")
+		return names[name]
+	})
+	return append(out, add...)
 }
 
 // reviewProject returns what the project carries that the user has not
@@ -105,7 +120,7 @@ func (a *app) reviewProject(ag agent.Agent, quiet bool) ([]trust.Item, error) {
 	if err != nil {
 		return nil, err
 	}
-	items = slices.DeleteFunc(items, func(i trust.Item) bool { return i.Agent != "" && i.Agent != ag.ID() })
+	items = slices.DeleteFunc(items, func(i trust.Item) bool { return !i.For(ag.ID()) })
 	untrusted, err := a.trust.Untrusted(a.root, items)
 	if err != nil || len(untrusted) == 0 || quiet {
 		return untrusted, err
@@ -244,9 +259,19 @@ func (a *app) prepare(s setup.Setup, download bool) ([]agent.Skill, []agent.Serv
 			a.leftOut("server", srv.ID, err, failed["server "+srv.ID])
 			continue
 		}
-		outServers = append(outServers, agent.Server{Name: srv.ID, Command: a.self, Args: []string{"mcp", "run", srv.ID}})
+		outServers = append(outServers, agent.Server{Name: srv.ID, Command: a.self, Args: a.serverArgs(srv.ID)})
 	}
 	return outSkills, outServers
+}
+
+// serverArgs starts a local server through dxai. Agents may start servers
+// without the user's environment, so a moved data folder is passed along.
+func (a *app) serverArgs(id string) []string {
+	args := []string{"mcp", "run", id}
+	if os.Getenv("DXAI_HOME") != "" || os.Getenv("XDG_DATA_HOME") != "" {
+		args = append(args, a.store.Root)
+	}
+	return args
 }
 
 func (a *app) leftOut(kind, id string, err, downloadErr error) {
@@ -347,10 +372,13 @@ func (a *app) explain(ag agent.Agent, s setup.Setup, plan agent.Plan, untrusted 
 	if len(untrusted) > 0 {
 		fmt.Fprintf(a.out, "\nNot trusted yet, so left out: %s\n", paths(untrusted))
 	}
-	for _, n := range plan.Notes {
+	for _, n := range slices.Concat(plan.Notes, plan.Limits) {
 		fmt.Fprintf(a.out, "\n%s\n", n)
 	}
 	fmt.Fprintf(a.out, "\nCommand:\n  %s\n", commandLine(plan.Path, plan.Args))
+	if len(plan.Env) > 0 {
+		fmt.Fprintf(a.out, "\nWith:\n  %s\n", strings.Join(plan.Env, "\n  "))
+	}
 	var names []string
 	for name := range plan.Files {
 		names = append(names, name)

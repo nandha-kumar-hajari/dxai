@@ -3,6 +3,7 @@ package setup
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -66,7 +67,7 @@ func TestEditKeepsCommentsAndOtherSettings(t *testing.T) {
 	if changed, err := Edit(path, add); err != nil || changed {
 		t.Error("second edit was not a no-op", err)
 	}
-	if info, _ := os.Stat(path); info.Mode().Perm() != 0o600 {
+	if info, _ := os.Stat(path); runtime.GOOS != "windows" && info.Mode().Perm() != 0o600 {
 		t.Error("file mode changed")
 	}
 }

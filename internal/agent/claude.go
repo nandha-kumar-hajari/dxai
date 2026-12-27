@@ -87,10 +87,8 @@ func (Claude) Plan(path string, s Session) (Plan, error) {
 	}
 
 	if len(s.Skills) > 0 {
-		p.Files["plugin/.claude-plugin/plugin.json"] = []byte(`{"name":"dxai","version":"1.0.0","description":"Skills from your dxai Setup"}`)
-		for _, sk := range s.Skills {
-			p.Links["plugin/skills/"+sk.Name] = sk.Dir
-		}
+		p.Files["plugin/.claude-plugin/plugin.json"] = pluginManifest
+		linkSkills(&p, s.Skills)
 		p.Args = append(p.Args, "--plugin-dir="+filepath.Join(s.SessionDir, "plugin"))
 	}
 

@@ -147,6 +147,10 @@ func (a *app) run(args []string) int {
 	case "statusline":
 		return a.statusline(os.Stdin)
 	case "mcp":
+		if len(rest) == 3 && rest[0] == "run" {
+			a.store = store.New(rest[2])
+			rest = rest[:2]
+		}
 		if len(rest) == 2 && rest[0] == "run" {
 			return a.mcpRun(rest[1])
 		}

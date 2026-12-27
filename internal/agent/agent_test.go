@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -77,7 +78,11 @@ func TestClaudeLeavesOutAnUntrustedProject(t *testing.T) {
 func TestStatusLineSurvivesSpacesInThePath(t *testing.T) {
 	s, _ := session(t)
 	p, _ := Claude{}.Plan("claude", s)
-	if got := settings(t, p)["statusLine"].(map[string]any)["command"]; got != `'/opt/my tools/dxai' statusline` {
+	want := `'/opt/my tools/dxai' statusline`
+	if runtime.GOOS == "windows" {
+		want = `"/opt/my tools/dxai" statusline`
+	}
+	if got := settings(t, p)["statusLine"].(map[string]any)["command"]; got != want {
 		t.Errorf("got %v", got)
 	}
 }
@@ -101,7 +106,7 @@ func TestCodexValuesAreValidTOML(t *testing.T) {
 		keys[key] = m["v"]
 	}
 	text, _ := keys["developer_instructions"].(string)
-	if !strings.HasPrefix(text, "line1\n\"q\" line2\n") || !strings.Contains(text, "/store/demo") {
+	if !strings.HasPrefix(text, "line1\n\"q\" line2\n") || !strings.Contains(text, filepath.Join("/store/demo", "SKILL.md")) {
 		t.Errorf("instructions: %q", text)
 	}
 	rules := keys["permissions.dxai"].(map[string]any)
@@ -115,7 +120,7 @@ func TestCodexValuesAreValidTOML(t *testing.T) {
 
 func TestCodexStopsWhenAProjectCannotBeLeftOut(t *testing.T) {
 	s, home := session(t)
-	s.Untrusted = []trust.Item{{Path: ".codex/config.toml", Agent: "codex"}}
+	s.Untrusted = []trust.Item{{Path: ".codex/config.toml", Agents: []string{"codex"}}}
 	if _, err := (Codex{}).Plan("codex", s); err != nil {
 		t.Fatal(err)
 	}

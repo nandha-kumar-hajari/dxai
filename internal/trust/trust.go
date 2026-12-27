@@ -10,6 +10,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 
@@ -26,8 +27,25 @@ type Item struct {
 	Summary string   // plain words: what it can do
 	Details []string // the commands or addresses themselves
 	Digest  string
-	Agent   string // "claude", "codex", or "" for every agent
+	Agents  []string // the agents that would load it; empty means all
 }
+
+// For reports whether the agent would load this item.
+func (i Item) For(agent string) bool { return len(i.Agents) == 0 || slices.Contains(i.Agents, agent) }
+
+// Several agents read each other's folders. Tested 2026-12-27.
+var (
+	claude    = []string{"claude"}
+	codex     = []string{"codex"}
+	copilot   = []string{"copilot"}
+	gemini    = []string{"gemini"}
+	grok      = []string{"grok"}
+	opencode  = []string{"opencode"}
+	likeHooks = []string{"claude", "copilot", "grok"}
+	mcpFile   = []string{"claude", "copilot", "grok"}
+	skillsOf  = []string{"claude", "copilot", "grok", "opencode"}
+	shared    = []string{"codex", "copilot", "gemini", "grok", "opencode"}
+)
 
 // ProjectRoot returns the git root above dir, or dir itself when it carries a
 // dxai.toml or agent settings. The home folder is never a project: its agent
@@ -98,23 +116,40 @@ type scanner struct {
 }
 
 func (s *scanner) folder(d string) {
-	s.claudeSettings(filepath.Join(d, ".claude", "settings.json"), false)
-	s.claudeSettings(filepath.Join(d, ".claude", "settings.local.json"), true)
-	s.mcpJSON(filepath.Join(d, ".mcp.json"))
-	for _, sub := range []string{"skills", "agents", "commands", "plugins"} {
-		s.tree(filepath.Join(d, ".claude", sub), "claude", "adds Claude "+sub)
+	in := func(parts ...string) string { return filepath.Join(append([]string{d}, parts...)...) }
+	s.claudeSettings(in(".claude", "settings.json"), false)
+	s.claudeSettings(in(".claude", "settings.local.json"), true)
+	s.mcpJSON(in(".mcp.json"), mcpFile)
+	s.tree(in(".claude", "skills"), skillsOf, "adds skills")
+	for _, sub := range []string{"agents", "commands", "plugins"} {
+		s.tree(in(".claude", sub), claude, "adds Claude "+sub)
 	}
-	s.codexConfig(filepath.Join(d, ".codex", "config.toml"))
-	s.file(filepath.Join(d, ".codex", "hooks.json"), "codex", "runs commands during Codex sessions")
-	s.tree(filepath.Join(d, ".codex", "skills"), "codex", "adds Codex skills")
-	s.tree(filepath.Join(d, ".agents"), "codex", "adds skills or plugins")
+	s.codexConfig(in(".codex", "config.toml"))
+	s.file(in(".codex", "hooks.json"), codex, "runs commands during Codex sessions")
+	s.tree(in(".codex", "skills"), codex, "adds Codex skills")
+	s.tree(in(".agents"), shared, "adds skills or plugins")
+
+	s.tree(in(".github", "hooks"), copilot, "runs commands during Copilot sessions")
+	s.mcpJSON(in(".github", "mcp.json"), copilot)
+	for _, sub := range []string{"skills", "agents", "plugins", "extensions", "copilot"} {
+		s.tree(in(".github", sub), copilot, "adds Copilot "+sub)
+	}
+	s.tree(in(".gemini"), gemini, "changes Gemini settings, and can run commands")
+	s.tree(in(".grok"), grok, "changes Grok settings, and can run commands")
+	s.mcpJSON(in(".cursor", "mcp.json"), grok)
+	s.file(in(".cursor", "hooks.json"), grok, "runs commands during Grok sessions")
+	s.tree(in(".cursor", "skills"), grok, "adds skills")
+	s.tree(in(".opencode"), opencode, "changes OpenCode settings, and can run code")
+	s.file(in("opencode.json"), opencode, "changes OpenCode settings, and can start servers")
+	s.file(in("opencode.jsonc"), opencode, "changes OpenCode settings, and can start servers")
+
 	if d == s.root { // dxai reads these from the root only
 		for _, name := range []string{setup.FileName, setup.LocalFileName} {
-			s.file(filepath.Join(d, name), "", "changes your dxai Setup for this project")
+			s.file(in(name), nil, "changes your dxai Setup for this project")
 		}
 	}
-	for _, name := range []string{"CLAUDE.md", "CLAUDE.local.md", "AGENTS.md", "AGENTS.override.md"} {
-		s.instructions(filepath.Join(d, name))
+	for _, name := range []string{"CLAUDE.md", "CLAUDE.local.md", "AGENTS.md", "AGENTS.override.md", "GEMINI.md", ".github/copilot-instructions.md"} {
+		s.instructions(in(filepath.FromSlash(name)))
 	}
 }
 
@@ -133,21 +168,21 @@ func (s *scanner) read(path string) ([]byte, bool) {
 	return data, true
 }
 
-func (s *scanner) add(path, agent, summary, digest string, details []string) {
+func (s *scanner) add(path string, agents []string, summary, digest string, details []string) {
 	rel, err := filepath.Rel(s.root, path)
 	if err != nil {
 		rel = path
 	}
-	s.items = append(s.items, Item{Path: filepath.ToSlash(rel), Agent: agent, Summary: summary, Digest: digest, Details: details})
+	s.items = append(s.items, Item{Path: filepath.ToSlash(rel), Agents: agents, Summary: summary, Digest: digest, Details: details})
 }
 
-func (s *scanner) file(path, agent, summary string) {
+func (s *scanner) file(path string, agents []string, summary string) {
 	if data, ok := s.read(path); ok {
-		s.add(path, agent, summary, fsx.Hash(data), nil)
+		s.add(path, agents, summary, fsx.Hash(data), nil)
 	}
 }
 
-func (s *scanner) tree(path, agent, summary string) {
+func (s *scanner) tree(path string, agents []string, summary string) {
 	if s.err != nil {
 		return
 	}
@@ -159,7 +194,7 @@ func (s *scanner) tree(path, agent, summary string) {
 	if errors.Is(err, fsx.ErrSpecialFile) {
 		// A link out of the project can change without the project changing, so
 		// it can never be remembered as trusted.
-		s.add(path, agent, summary+", through a link to somewhere else", "", nil)
+		s.add(path, agents, summary+", through a link to somewhere else", "", nil)
 		return
 	}
 	if err != nil {
@@ -178,7 +213,7 @@ func (s *scanner) tree(path, agent, summary string) {
 	for _, e := range entries {
 		names = append(names, e.Name())
 	}
-	s.add(path, agent, summary, digest, names)
+	s.add(path, agents, summary, digest, names)
 }
 
 // claudeSettings covers hooks, environment variables, permissions and every
@@ -191,7 +226,7 @@ func (s *scanner) claudeSettings(path string, local bool) {
 	}
 	var m map[string]json.RawMessage
 	if err := json.Unmarshal(data, &m); err != nil {
-		s.add(path, "claude", "has Claude settings that cannot be read", fsx.Hash(data), nil)
+		s.add(path, likeHooks, "has Claude settings that cannot be read", fsx.Hash(data), nil)
 		return
 	}
 	if local && !s.tracked(path) {
@@ -216,7 +251,7 @@ func (s *scanner) claudeSettings(path string, local bool) {
 	if _, ok := m["hooks"]; ok {
 		summary = "runs commands during Claude sessions"
 	}
-	s.add(path, "claude", summary, fsx.Hash(data), details)
+	s.add(path, likeHooks, summary, fsx.Hash(data), details)
 }
 
 func (s *scanner) tracked(path string) bool {
@@ -231,7 +266,7 @@ func (s *scanner) tracked(path string) bool {
 	return !(errors.As(err, &exit) && exit.ExitCode() == 1)
 }
 
-func (s *scanner) mcpJSON(path string) {
+func (s *scanner) mcpJSON(path string, agents []string) {
 	data, ok := s.read(path)
 	if !ok {
 		return
@@ -250,7 +285,7 @@ func (s *scanner) mcpJSON(path string) {
 		}
 		sort.Strings(details)
 	}
-	s.add(path, "claude", "starts MCP servers", fsx.Hash(data), details)
+	s.add(path, agents, "starts MCP servers", fsx.Hash(data), details)
 }
 
 func (s *scanner) codexConfig(path string) {
@@ -272,7 +307,7 @@ func (s *scanner) codexConfig(path string) {
 		}
 		sort.Strings(details)
 	}
-	s.add(path, "codex", "changes Codex settings", fsx.Hash(data), details)
+	s.add(path, codex, "changes Codex settings", fsx.Hash(data), details)
 }
 
 // instructions are normal in a project, so they only matter when they hide
@@ -283,7 +318,7 @@ func (s *scanner) instructions(path string) {
 		return
 	}
 	if c, hides := check.Hidden(string(data)); hides {
-		s.add(path, "", "hides text from you but not from the agent", fsx.Hash(data), []string{fmt.Sprintf("invisible character U+%04X", c)})
+		s.add(path, nil, "hides text from you but not from the agent", fsx.Hash(data), []string{fmt.Sprintf("invisible character U+%04X", c)})
 	}
 }
 

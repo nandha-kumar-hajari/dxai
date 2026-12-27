@@ -3,9 +3,11 @@
 package agent
 
 import (
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 
 	"github.com/nandha-kumar-hajari/dxai/internal/setup"
 	"github.com/nandha-kumar-hajari/dxai/internal/trust"
@@ -41,7 +43,11 @@ type Plan struct {
 	Args  []string
 	Files map[string][]byte // generated files, relative to SessionDir
 	Links map[string]string // links to verified skills, relative to SessionDir
+	Env   []string          // "NAME=value" pairs to add
 	Notes []string          // what was left out, and why
+	// Limits are parts of the Setup this agent cannot take. They never change
+	// between launches, so they are shown by --explain only.
+	Limits []string
 }
 
 // Agent is one coding agent.
@@ -59,7 +65,7 @@ type Agent interface {
 }
 
 // All lists the agents that pass their tests against the real program.
-func All() []Agent { return []Agent{Claude{}, Codex{}} }
+func All() []Agent { return []Agent{Claude{}, Codex{}, Copilot{}, Gemini{}, Grok{}, OpenCode{}} }
 
 // ByID finds an agent.
 func ByID(id string) (Agent, bool) {
@@ -87,6 +93,38 @@ func find(name string, extra ...string) (string, error) {
 		}
 	}
 	return "", err
+}
+
+// pluginManifest names the plugin that carries dxai's parts for one session.
+var pluginManifest = []byte(`{"name":"dxai","version":"1.0.0","description":"Your dxai Setup"}`)
+
+func linkSkills(p *Plan, skills []Skill) {
+	for _, sk := range skills {
+		p.Links["plugin/skills/"+sk.Name] = sk.Dir
+	}
+}
+
+// allSkills returns every skill for agents that take them one by one.
+func allSkills(s Session) []Skill { return s.Skills }
+
+func isSkills(i trust.Item) bool {
+	return strings.HasSuffix(i.Path, "/skills") || i.Path == ".agents" || strings.HasSuffix(i.Path, "/.agents")
+}
+
+// loads finds an unapproved item this agent would load from a folder it trusts.
+func loads(s Session, agent string) (trust.Item, bool) {
+	for _, it := range s.Untrusted {
+		if it.For(agent) && len(it.Agents) > 0 {
+			return it, true
+		}
+	}
+	return trust.Item{}, false
+}
+
+// alreadyTrusted explains why dxai stops: the agent trusts the folder, and no
+// launch option can take that back.
+func alreadyTrusted(agent string, it trust.Item) error {
+	return fmt.Errorf("%s already trusts this project, so %s cannot be left out. Review it and approve it, or remove it", agent, it.Path)
 }
 
 func firstWord(args []string) string {

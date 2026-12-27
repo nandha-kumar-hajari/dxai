@@ -41,7 +41,7 @@ func (a *app) projectItems() (items, untrusted []trust.Item, err error) {
 
 // setupTrusted reports whether the project's own dxai files may be used.
 func setupTrusted(untrusted []trust.Item) bool {
-	return !slices.ContainsFunc(untrusted, func(i trust.Item) bool { return i.Agent == "" })
+	return !slices.ContainsFunc(untrusted, func(i trust.Item) bool { return len(i.Agents) == 0 })
 }
 
 func (a *app) status() int {
