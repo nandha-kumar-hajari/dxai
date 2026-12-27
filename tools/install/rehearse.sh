@@ -6,7 +6,16 @@ set -euo pipefail
 
 work=$(mktemp -d)
 port=18431
-trap 'kill "$server" 2>/dev/null || true; rm -rf "$work"' EXIT
+# Windows keeps a folder that a program just used for a moment longer. A left-over
+# temporary folder must not fail the rehearsal.
+cleanup() {
+  code=$?
+  kill "$server" 2>/dev/null || true
+  wait "$server" 2>/dev/null || true
+  rm -rf "$work" 2>/dev/null || true
+  exit "$code"
+}
+trap cleanup EXIT
 python=$(command -v python3 || command -v python)
 
 mkdir "$work/src" "$work/www"
