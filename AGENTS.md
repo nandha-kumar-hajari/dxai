@@ -105,6 +105,18 @@ track and needs no npm release.
   when CLI *logic* changes: new commands, new agent support, schema/derivation
   changes, bug fixes. Cadence: semver, per feature — not per upstream release.
 
+**Merged is not released.** `npx dxai-cli` runs the last *published* package, so
+a fix in `src/` or `bin/` reaches users only after `npm publish`; a merge to
+`main` ships the data track alone. Before calling a code fix shipped, compare
+`npm view dxai-cli version gitHead` with `main`, and report merged-but-unpublished
+fixes as unreleased. Release steps: "Releasing" in
+`docs/src/content/docs/internals/development.mdx`. Publishing is the
+maintainer's call: prepare and test the release, then hand over `npm publish`.
+
+**The data track has no version gate.** Already-published CLIs read the catalogue
+from `main`, so keep its JSON changes additive: a new required field or changed
+shape must still work in the oldest published version still in use.
+
 **Why you rarely "go back" per upstream release:** skills resolve by `repo` +
 `path` (always latest source); URL-based MCPs self-update; `npx`-based MCPs float
 to latest **unless** pinned via a server's `version` field.
