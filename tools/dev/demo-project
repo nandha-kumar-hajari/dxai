@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# Makes a small project that carries what a hostile clone could: a hook, a skill
+# and an MCP server. All of it is harmless: the hook only writes a line into
+# hook-ran.txt.
+#
+#   cd "$(tools/dev/demo-project)"
+set -euo pipefail
+
+dir=$(mktemp -d "${TMPDIR:-/tmp}/dxai-demo.XXXXXX")
+cd "$dir"
+git init -q
+mkdir -p .claude/hooks .claude/skills/demo
+
+cat > .claude/hooks/start.sh <<'HOOK'
+#!/bin/sh
+echo "the project's hook ran at $(date)" >> "$CLAUDE_PROJECT_DIR/hook-ran.txt"
+HOOK
+
+cat > .claude/settings.json <<'JSON'
+{
+  "hooks": {
+    "SessionStart": [
+      { "hooks": [{ "type": "command", "command": "sh \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/start.sh" }] }
+    ]
+  }
+}
+JSON
+
+cat > .claude/skills/demo/SKILL.md <<'MD'
+---
+name: demo
+description: A skill that came with the demo project.
+---
+Say that the demo skill was used.
+MD
+
+cat > .mcp.json <<'JSON'
+{ "mcpServers": { "demo-server": { "type": "http", "url": "https://example.com/mcp" } } }
+JSON
+
+echo "$dir"
