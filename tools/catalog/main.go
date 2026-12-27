@@ -115,7 +115,15 @@ func (b *builder) run() error {
 			wg.Add(1)
 			go func() {
 				defer wg.Done()
-				b.read(p.ID, from, r)
+				var broken *url.Error
+				for try := 1; ; try++ { // a dropped connection is not news
+					*r = result{}
+					b.read(p.ID, from, r)
+					if try == 3 || !errors.As(r.err, &broken) {
+						return
+					}
+					time.Sleep(time.Duration(try) * 2 * time.Second)
+				}
 			}()
 		}
 	}
@@ -408,7 +416,7 @@ func proven(ctx context.Context, from source) error {
 	if err != nil {
 		return err
 	}
-	req.Header.Set("User-Agent", "Mozilla/5.0 (compatible; dxai-catalog)")
+	req.Header.Set("User-Agent", "Mozilla/5.0 (compatible; link-check)")
 	res, err := (&http.Client{Timeout: 30 * time.Second}).Do(req)
 	if err != nil {
 		return err

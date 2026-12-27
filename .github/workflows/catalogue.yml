@@ -27,9 +27,12 @@ jobs:
       - name: Build the catalogue
         env:
           GITHUB_TOKEN: ${{ github.token }}
+        # A source that fails keeps its previous versions. The rest still gets
+        # its pull request, and the last step then marks this run as failed.
         run: |
-          set -o pipefail
+          set +e -o pipefail
           go run ./tools/catalog 2>&1 | tee "$RUNNER_TEMP/log"
+          echo "RESULT=$?" >> "$GITHUB_ENV"
       - run: go test ./...
       - name: Open or update the pull request
         run: |
@@ -53,3 +56,5 @@ jobs:
           else
             gh pr create --base "${{ github.event.repository.default_branch }}" --head "$BRANCH" --title "$title" --body-file "$RUNNER_TEMP/body.md"
           fi
+      - name: Report sources that failed
+        run: exit "$RESULT"
