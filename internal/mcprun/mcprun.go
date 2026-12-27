@@ -69,15 +69,39 @@ func Command(st *store.Store, srv catalog.Server) (path string, args []string, e
 	return block(node, args)
 }
 
-// Blocks reports whether credential files are out of a server's reach here.
-func Blocks(srv catalog.Server) bool {
-	return runtime.GOOS == "darwin" && srv.NPM != nil && !srv.NPM.OwnSandbox
+// secrets are the places in the home folder that no server needs to read.
+func secrets() []string {
+	list := []string{
+		".ssh", ".aws", ".gnupg", ".kube", ".azure", ".config/gcloud", ".config/gh", ".docker",
+		".claude/.credentials.json", ".codex/auth.json",
+		".netrc", ".npmrc", ".pypirc", ".git-credentials",
+	}
+	if runtime.GOOS == "darwin" {
+		return append(list,
+			"Library/Keychains", "Library/Cookies", "Library/Application Support/Google/Chrome",
+			"Library/Application Support/Firefox", "Library/Application Support/BraveSoftware")
+	}
+	return append(list,
+		".local/share/keyrings", ".mozilla", ".config/google-chrome", ".config/chromium", ".config/BraveSoftware")
 }
 
-// block wraps a command so it cannot read credential files. Only macOS has a
-// tool for this that is always there.
+// CanBlock reports whether this computer can keep credential files out of a
+// server's reach. macOS always can. Linux needs bubblewrap, and a system that
+// lets it work. Windows has nothing for this.
+func CanBlock() bool {
+	switch runtime.GOOS {
+	case "darwin":
+		return true
+	case "linux":
+		bwrap, err := exec.LookPath("bwrap")
+		return err == nil && exec.Command(bwrap, "--dev-bind", "/", "/", "true").Run() == nil
+	}
+	return false
+}
+
+// block wraps a command so it cannot read credential files, where possible.
 func block(path string, args []string) (string, []string, error) {
-	if runtime.GOOS != "darwin" {
+	if !CanBlock() {
 		return path, args, nil
 	}
 	home, err := os.UserHomeDir()
@@ -87,21 +111,44 @@ func block(path string, args []string) (string, []string, error) {
 	if home, err = filepath.EvalSymlinks(home); err != nil {
 		return "", nil, err
 	}
-	return "/usr/bin/sandbox-exec", append([]string{"-p", profile(home), path}, args...), nil
+	if runtime.GOOS == "darwin" {
+		return "/usr/bin/sandbox-exec", append([]string{"-p", profile(home), path}, args...), nil
+	}
+	bwrap, err := exec.LookPath("bwrap")
+	if err != nil {
+		return "", nil, err
+	}
+	return bwrap, append(append(covers(home), path), args...), nil
+}
+
+// covers hides each secret that exists behind an empty folder or file.
+func covers(home string) []string {
+	out := []string{"--dev-bind", "/", "/", "--die-with-parent"}
+	for _, rel := range secrets() {
+		// Follow links: people keep these in a dotfiles folder.
+		real, err := filepath.EvalSymlinks(filepath.Join(home, rel))
+		if err != nil {
+			continue
+		}
+		if info, err := os.Stat(real); err == nil && info.IsDir() {
+			out = append(out, "--tmpfs", real)
+		} else if err == nil {
+			out = append(out, "--ro-bind", "/dev/null", real)
+		}
+	}
+	return append(out, "--")
 }
 
 func profile(home string) string {
 	var b strings.Builder
 	b.WriteString("(version 1)(allow default)(deny file-read* file-write*")
 	quote := strings.NewReplacer(`\`, `\\`, `"`, `\"`)
-	for _, dir := range []string{
-		".ssh", ".aws", ".gnupg", ".kube", ".azure", ".config/gcloud", ".config/gh", ".docker",
-		"Library/Keychains", "Library/Cookies", "Library/Application Support/Google/Chrome",
-		"Library/Application Support/Firefox", "Library/Application Support/BraveSoftware",
-		".claude/.credentials.json", ".codex/auth.json",
-		".netrc", ".npmrc", ".pypirc", ".git-credentials",
-	} {
-		fmt.Fprintf(&b, ` (subpath "%s")`, quote.Replace(filepath.Join(home, dir)))
+	for _, rel := range secrets() {
+		path := filepath.Join(home, rel)
+		fmt.Fprintf(&b, ` (subpath "%s")`, quote.Replace(path))
+		if real, err := filepath.EvalSymlinks(path); err == nil && real != path {
+			fmt.Fprintf(&b, ` (subpath "%s")`, quote.Replace(real))
+		}
 	}
 	b.WriteString(")")
 	return b.String()
