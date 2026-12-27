@@ -14,7 +14,7 @@ dxai claude
 
 It is one small program for macOS, Linux and Windows. It needs no account and sends no usage data.
 
-> **Status:** version 2 is being finished on this branch and has no published release yet. To try it, [build it from source](#build-from-source). The older npm version, `dxai-cli` 1.x, is retired; its documentation is still at <https://dxai.dev>. The pages for version 2 are in [docs/src/content/docs/start](docs/src/content/docs/start).
+> **Status:** version 2 has no published release yet. To try it, [build it from source](#build-from-source). The older npm version, `dxai-cli` 1.x, is retired; its pages are still at <https://dxai.dev>, next to the ones for version 2.
 
 ## Install
 
@@ -35,7 +35,7 @@ irm https://github.com/nandha-kumar-hajari/dxai/releases/latest/download/install
 You need [Go](https://go.dev/dl/) 1.27 or newer. Local servers such as Playwright also need Node.js.
 
 ```bash
-git clone --branch next https://github.com/nandha-kumar-hajari/dxai
+git clone https://github.com/nandha-kumar-hajari/dxai
 cd dxai
 mkdir -p ~/.local/bin
 go build -o ~/.local/bin/dxai ./cmd/dxai

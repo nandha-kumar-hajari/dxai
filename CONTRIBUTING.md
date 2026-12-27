@@ -7,7 +7,7 @@ This is about dxai 2, the Go program in `cmd/`, `internal/` and `tools/`. [AGENT
 You need [Go](https://go.dev/dl/) 1.27 or newer and git. Node.js 22 is needed for local servers and for the documentation site.
 
 ```bash
-git clone --branch next https://github.com/nandha-kumar-hajari/dxai
+git clone https://github.com/nandha-kumar-hajari/dxai
 cd dxai
 go test ./...
 ```
@@ -130,7 +130,7 @@ When you are done: `dxdev reset`.
 
 One test: `go test ./internal/apply -run TestUndo -v`. The whole output of an agent that fails: `DXAI_E2E=full`.
 
-GitHub runs the first and the third on Linux, macOS and Windows for every push to `next` and every pull request.
+GitHub runs the first and the third on Linux, macOS and Windows for every push to `main` and every pull request that changes the Go code.
 
 ## The documentation site
 

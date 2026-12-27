@@ -28,7 +28,7 @@ This puts `dxai.exe` in `%LOCALAPPDATA%\Programs\dxai` and adds that folder to y
 You need [Go](https://go.dev/dl/) 1.27 or newer.
 
 ```bash
-git clone --branch next https://github.com/nandha-kumar-hajari/dxai
+git clone https://github.com/nandha-kumar-hajari/dxai
 cd dxai
 mkdir -p ~/.local/bin
 go build -o ~/.local/bin/dxai ./cmd/dxai
