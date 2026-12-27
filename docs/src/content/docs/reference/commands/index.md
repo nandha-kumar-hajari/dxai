@@ -14,7 +14,7 @@ Every dxai subcommand. Each command page includes its full options table and syn
 | Command | What it does |
 | --- | --- |
 | `dxai-cli system` | System-level setup (global IDE configs, MCP servers, skills) |
-| `dxai-cli project` | Project-level setup (stack, rules, CLAUDE.md, .editorconfig, etc.) (alias: `init`) |
+| `dxai-cli project` | Project-level setup (AGENTS.md project facts, CLAUDE.md, project MCP, .editorconfig, etc.) (alias: `init`) |
 | `dxai-cli both` | Run system + project setup in one go |
 | `dxai-cli cleanup` | Remove dxai-managed configs, files, and skills (scope: system \| project \| both) (alias: `reset`) |
 | `dxai-cli add` | Add MCP server(s) to detected agents (fast path, no wizard). Takes catalogue ids or official MCP Registry names like io.github.owner/server |

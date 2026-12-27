@@ -14,24 +14,25 @@ import {
   scanJsonMcpConfig, removeJsonMcpServers,
   scanTomlMcpConfig, removeTomlMcpServers,
   scanClaudeCodeMcpServers, removeClaudeCodeMcpServers,
-  scanBackupFiles, scanProjectFiles, isEmptyDir,
+  scanBackupFiles, recordedProjectFiles, isEmptyDir, isInside, realPath,
 } from './config-remover.js';
 import { normalizeOptions } from './runtime.js';
 import { confirm, prompt } from './select.js';
 import {
   readManifest, SYSTEM_MANIFEST_PATH, PROJECT_MANIFEST_PATH, writeManifest, unrecordMcp, manifestSkillDirs,
+  isHomeDirectory,
 } from './manifest.js';
 import { CURSOR_COMMANDS } from './registry/stacks.js';
 
-const KNOWN_MCP_IDS = MCP_SERVERS.map((s) => s.id);
+// Cleanup removes only what a manifest says dxai put there: MCP server ids per
+// agent, skill directories, generated project files. Nothing is found by
+// scanning for catalogue ids or known file names — a server the user added by
+// hand is often called `github` or `playwright` too, and their own Cursor rules
+// live next to the ones dxai generated. No manifest record, no removal.
 
 // Skills are installed into projects (`.agents/skills`, mirrored to
 // `.claude/skills` — see installSkills) and the manifest records every
-// directory written, so cleanup removes exactly those. Home-level skill
-// folders (~/.claude/skills, ~/.cursor/skills, ...) are user territory dxai
-// never writes to and are never scanned: a user's own skill that happens to
-// share a catalogue id must not be deleted. The same goes for a project dir
-// the manifest does not mention — no guessing by catalogue id.
+// directory dxai created, so cleanup removes exactly those.
 function findManifestSkills(manifest) {
   const found = [];
   for (const [id, entry] of Object.entries(manifest.skills || {})) {
@@ -64,22 +65,15 @@ function pruneSkillsLocks(removedSkillPaths) {
   }
 }
 
-// Build the candidate ID list for scanning. If the manifest has entries,
-// prefer it (precise — we only target what dxai installed). Otherwise fall
-// back to the full known set (legacy behavior for installs predating manifest).
 function globalMcpPaths(agent, home) {
   const legacy = typeof agent.legacyGlobalMcpPaths === 'function' ? agent.legacyGlobalMcpPaths(home) : [];
   return [agent.globalMcpPath(home), ...legacy];
 }
 
-function candidateMcpIds(manifest, agentId) {
-  if (manifest && manifest.mcp[agentId]) {
-    const ids = Object.keys(manifest.mcp[agentId]);
-    if (ids.length > 0) return ids;
-  }
-  return KNOWN_MCP_IDS;
+// The server ids a manifest records for one agent — the only candidates.
+function recordedMcpIds(manifest, agentId) {
+  return Object.keys(manifest?.mcp?.[agentId] || {});
 }
-
 
 // Checkbox values are `${agentId}::${serverId}` so one prompt can span agents;
 // regroup the picks into { [agentId]: [serverId] }.
@@ -96,9 +90,16 @@ function countIds(byAgent) {
   return Object.values(byAgent).reduce((sum, ids) => sum + ids.length, 0);
 }
 
+// Report a per-item failure: shown in text mode, collected for --json and the
+// exit code. A cleanup that could not remove something must not claim success.
+function fail(ctx, message) {
+  ctx.errors.push(message);
+  quiet(ctx, () => errorMsg(message));
+}
+
 // ── System Cleanup ──
 
-// ctx: { nonInteractive, dryRun, json, includeBackups }
+// ctx: { nonInteractive, dryRun, json, includeBackups, errors }
 // Returns a structured report of what was (or would be) removed.
 async function runSystemCleanup(home, ctx) {
   const { nonInteractive, dryRun } = ctx;
@@ -109,28 +110,37 @@ async function runSystemCleanup(home, ctx) {
   const manifest = readManifest(SYSTEM_MANIFEST_PATH);
 
   const agentFindings = [];
+  const unreadable = new Set();
   for (const agent of AGENT_DEFINITIONS) {
+    const ids = recordedMcpIds(manifest, agent.id);
+    if (ids.length === 0) continue;
     const finding = { agent, foundServers: [] };
-    const ids = candidateMcpIds(manifest, agent.id);
 
-    switch (agent.configFormat) {
-      case 'json': {
-        // Scan the current file plus any former location dxai used to write to.
-        const paths = globalMcpPaths(agent, home);
-        finding.foundServers = [...new Set(paths.flatMap((p) => scanJsonMcpConfig(p, agent.mcpKey, ids)))];
-        finding.configPath = paths[0];
-        break;
+    try {
+      switch (agent.configFormat) {
+        case 'json': {
+          // Scan the current file plus any former location dxai used to write to.
+          const paths = globalMcpPaths(agent, home);
+          finding.foundServers = [...new Set(paths.flatMap((p) => scanJsonMcpConfig(p, agent.mcpKey, ids, { strict: true })))];
+          finding.configPath = paths[0];
+          break;
+        }
+        case 'toml': {
+          const configPath = agent.globalMcpPath(home);
+          finding.foundServers = scanTomlMcpConfig(configPath, ids);
+          finding.configPath = configPath;
+          break;
+        }
+        case 'cli': {
+          finding.foundServers = scanClaudeCodeMcpServers(ids);
+          break;
+        }
       }
-      case 'toml': {
-        const configPath = agent.globalMcpPath(home);
-        finding.foundServers = scanTomlMcpConfig(configPath, ids);
-        finding.configPath = configPath;
-        break;
-      }
-      case 'cli': {
-        finding.foundServers = scanClaudeCodeMcpServers(ids);
-        break;
-      }
+    } catch (err) {
+      unreadable.add(agent.id);
+      spinner?.stop();
+      fail(ctx, `${agent.name}: ${err.message}`);
+      continue;
     }
 
     if (finding.foundServers.length > 0) {
@@ -143,10 +153,11 @@ async function runSystemCleanup(home, ctx) {
   // Manifest entries whose server/skill is no longer in the live config were
   // removed by hand (or by a rollback); they'd otherwise linger as phantom
   // drift in `list`/`status` forever. Drop them now, unless this is a dry run.
+  // An agent whose config could not be read proves nothing either way.
   const stale = {};
   for (const agent of AGENT_DEFINITIONS) {
-    const recorded = Object.keys(manifest.mcp[agent.id] || {});
-    if (recorded.length === 0) continue;
+    const recorded = recordedMcpIds(manifest, agent.id);
+    if (recorded.length === 0 || unreadable.has(agent.id)) continue;
     const found = agentFindings.find((f) => f.agent.id === agent.id)?.foundServers || [];
     const gone = recorded.filter((id) => !found.includes(id));
     if (gone.length) stale[agent.id] = gone;
@@ -160,18 +171,17 @@ async function runSystemCleanup(home, ctx) {
   // and their globalMcpPath sits in $HOME which would surface unrelated .bak files)
   const backupTargets = AGENT_DEFINITIONS
     .filter((a) => a.configFormat !== 'cli')
-    .map((a) => {
-      try { return a.globalMcpPath(home); } catch { return null; }
-    })
-    .filter(Boolean);
-  const foundBackups = scanBackupFiles(backupTargets);
+    .flatMap((a) => {
+      try { return globalMcpPaths(a, home); } catch { return []; }
+    });
+  const foundBackups = scanBackupFiles([...new Set(backupTargets)]);
 
   spinner?.stop();
 
   const totalMcpServers = agentFindings.reduce((sum, f) => sum + f.foundServers.length, 0);
   if (totalMcpServers === 0 && foundSkills.length === 0 && foundBackups.length === 0) {
     quiet(ctx, () => infoMsg('No dxai-managed system configurations found.'));
-    return { mcp: {}, skills: [], backups: [] };
+    return { mcp: {}, skills: [], backups: [], snapshots: [] };
   }
 
   // Select MCP servers to remove — everything found in non-interactive mode.
@@ -259,7 +269,7 @@ async function runSystemCleanup(home, ctx) {
   const mcpCount = countIds(mcpToRemove);
   if (mcpCount === 0 && skillsToRemove.length === 0 && !deleteBackups) {
     quiet(ctx, () => infoMsg('Nothing selected for removal.'));
-    return { mcp: {}, skills: [], backups: [] };
+    return { mcp: {}, skills: [], backups: [], snapshots: [] };
   }
 
   // Summary & confirm (interactive only)
@@ -275,7 +285,7 @@ async function runSystemCleanup(home, ctx) {
     console.log();
     if (!(await confirm('Proceed with cleanup?', { defaultValue: false }))) {
       warnMsg('Cleanup cancelled.');
-      return { mcp: {}, skills: [], backups: [], cancelled: true };
+      return { mcp: {}, skills: [], backups: [], snapshots: [], cancelled: true };
     }
   }
 
@@ -283,6 +293,7 @@ async function runSystemCleanup(home, ctx) {
     mcp: mcpToRemove,
     skills: skillsToRemove,
     backups: deleteBackups ? [...foundBackups] : [],
+    snapshots: [],
   };
 
   // Execute (skipped entirely on --dry-run)
@@ -293,44 +304,53 @@ async function runSystemCleanup(home, ctx) {
     sectionHeader('Removing');
   });
 
+  // Every config file is snapshotted before it is edited, so `dxai rollback`
+  // can undo the cleanup — unless the user asked for backups to be deleted.
+  const removeOpts = { backup: !deleteBackups };
+  const removedMcp = {};
   for (const [agentId, serverIds] of Object.entries(mcpToRemove)) {
     const agent = AGENT_DEFINITIONS.find((a) => a.id === agentId);
     if (!agent) continue;
 
     const spin = startSpinner(ctx, `Removing from ${agent.name}...`);
+    let removed = 0;
+    // Ids that failed stay in the manifest, so a later run can retry them.
+    let failedIds = [];
 
-    try {
-      switch (agent.configFormat) {
-        case 'json': {
-          let removed = 0;
-          for (const configPath of globalMcpPaths(agent, home)) {
-            if (fs.existsSync(configPath)) removed += removeJsonMcpServers(configPath, agent.mcpKey, serverIds).removed;
+    switch (agent.configFormat) {
+      case 'json':
+      case 'toml': {
+        const paths = agent.configFormat === 'json' ? globalMcpPaths(agent, home) : [agent.globalMcpPath(home)];
+        for (const configPath of paths) {
+          if (!fs.existsSync(configPath)) continue;
+          try {
+            const r = agent.configFormat === 'json'
+              ? removeJsonMcpServers(configPath, agent.mcpKey, serverIds, removeOpts)
+              : removeTomlMcpServers(configPath, serverIds, removeOpts);
+            removed += r.removed;
+            if (r.backup) report.snapshots.push(r.backup);
+          } catch (err) {
+            spin?.stop();
+            failedIds = serverIds;
+            fail(ctx, `${agent.name}: could not clean ${configPath} — ${err.message}`);
           }
-          spin?.stop();
-          quiet(ctx, () => successMsg(`Removed ${removed} server(s) from ${agent.name}`));
-          break;
         }
-        case 'toml': {
-          const configPath = agent.globalMcpPath(home);
-          const { removed } = removeTomlMcpServers(configPath, serverIds);
-          spin?.stop();
-          quiet(ctx, () => successMsg(`Removed ${removed} server(s) from ${agent.name}`));
-          break;
-        }
-        case 'cli': {
-          const { removed, errors } = removeClaudeCodeMcpServers(serverIds);
-          spin?.stop();
-          quiet(ctx, () => successMsg(`Removed ${removed} server(s) from ${agent.name}`));
-          for (const err of errors) {
-            quiet(ctx, () => warnMsg(`Failed to remove "${err.id}": ${err.error}`));
-          }
-          break;
-        }
+        break;
       }
-    } catch (err) {
-      spin?.stop();
-      quiet(ctx, () => errorMsg(`Failed to clean ${agent.name}: ${err.message}`));
+      case 'cli': {
+        const { removed: n, errors } = removeClaudeCodeMcpServers(serverIds);
+        removed = n;
+        failedIds = errors.map((e) => e.id);
+        for (const err of errors) {
+          spin?.stop();
+          fail(ctx, `${agent.name}: failed to remove "${err.id}" — ${err.error}`);
+        }
+        break;
+      }
     }
+    spin?.stop();
+    removedMcp[agentId] = serverIds.filter((id) => !failedIds.includes(id));
+    quiet(ctx, () => successMsg(`Removed ${removed} server(s) from ${agent.name}`));
   }
 
   const removedSkillPaths = [];
@@ -340,7 +360,7 @@ async function runSystemCleanup(home, ctx) {
       removedSkillPaths.push(skillPath);
       quiet(ctx, () => successMsg(`Removed skill: ${path.basename(skillPath)} (${path.dirname(skillPath)})`));
     } catch (err) {
-      quiet(ctx, () => errorMsg(`Failed to remove ${skillPath}: ${err.message}`));
+      fail(ctx, `Failed to remove ${skillPath}: ${err.message}`);
     }
   }
   pruneSkillsLocks(removedSkillPaths);
@@ -353,10 +373,13 @@ async function runSystemCleanup(home, ctx) {
     }
     quiet(ctx, () => successMsg(`Deleted ${foundBackups.length} backup file(s)`));
   }
+  if (report.snapshots.length > 0) {
+    quiet(ctx, () => infoMsg(`Backed up ${report.snapshots.length} config file(s) first — \`dxai-cli rollback\` restores them.`));
+  }
 
   // Prune the manifest so `list`/`status` reflect what was just removed —
   // otherwise removed servers/skills linger forever as phantom drift.
-  pruneSystemManifest(mcpToRemove, skillsToRemove);
+  pruneSystemManifest(removedMcp, removedSkillPaths);
 
   return report;
 }
@@ -380,7 +403,7 @@ function pruneSystemManifest(mcpToRemove, skillPaths, skillIds = []) {
       // Forget just this directory; the id stays while another copy remains.
       const remaining = manifestSkillDirs(entry, skillId).filter((d) => d !== skillPath && fs.existsSync(path.join(d, 'SKILL.md')));
       if (remaining.length === 0) drop(skillId);
-      else { m.skills[skillId] = { ...entry, dirs: remaining, path: path.dirname(remaining[0]) }; changed = true; }
+      else { m.skills[skillId] = forgetDirs(entry, remaining); changed = true; }
     }
     // Legacy manifests may still key skills by display name.
     const skill = SKILLS.find((s) => s.id === skillId);
@@ -391,9 +414,16 @@ function pruneSystemManifest(mcpToRemove, skillPaths, skillIds = []) {
   if (changed) writeManifest(SYSTEM_MANIFEST_PATH, m);
 }
 
+// A skill entry reduced to `dirs`; the legacy `path` field is dropped so it
+// cannot re-add a directory that was just forgotten.
+function forgetDirs(entry, dirs) {
+  const { path: _legacy, ...rest } = entry;
+  return { ...rest, dirs };
+}
+
 // ── Project Cleanup ──
 
-// ctx: { nonInteractive, dryRun, json }
+// ctx: { nonInteractive, dryRun, json, includeBackups, errors }
 async function runProjectCleanup(ctx) {
   const { nonInteractive, dryRun } = ctx;
   const cwd = process.cwd();
@@ -402,40 +432,51 @@ async function runProjectCleanup(ctx) {
 
   const spinner = startSpinner(ctx, 'Scanning project files...');
 
-  const foundFiles = scanProjectFiles(cwd);
+  const projectManifest = readManifest(path.join(cwd, PROJECT_MANIFEST_PATH));
+  const foundFiles = recordedProjectFiles(cwd, projectManifest);
 
   // Skills recorded by a project-mode run live in this project's manifest. A
   // checked-out `.dxai/manifest.json` is repo content, so only directories
   // inside the project are ever candidates — never a path it points elsewhere.
-  const projectManifest = readManifest(path.join(cwd, PROJECT_MANIFEST_PATH));
   const foundSkills = findManifestSkills(projectManifest)
     .filter((s) => isInside(cwd, s.path))
     .map((s) => ({ ...s, path: realPath(s.path) }));
 
   const projectMcpFindings = [];
+  const projectMcpPaths = [];
   for (const agent of AGENT_DEFINITIONS) {
     if (!agent.projectMcpPath) continue;
     const projectConfigPath = path.join(cwd, agent.projectMcpPath());
-    if (!fs.existsSync(projectConfigPath)) continue;
+    projectMcpPaths.push(projectConfigPath);
+    const ids = recordedMcpIds(projectManifest, agent.id);
+    if (ids.length === 0 || !fs.existsSync(projectConfigPath)) continue;
 
-    const foundServers = (agent.projectConfigFormat || agent.configFormat) === 'toml'
-      ? scanTomlMcpConfig(projectConfigPath, KNOWN_MCP_IDS)
-      : scanJsonMcpConfig(projectConfigPath, agent.projectMcpKey || agent.mcpKey, KNOWN_MCP_IDS);
+    let foundServers;
+    try {
+      foundServers = (agent.projectConfigFormat || agent.configFormat) === 'toml'
+        ? scanTomlMcpConfig(projectConfigPath, ids)
+        : scanJsonMcpConfig(projectConfigPath, agent.projectMcpKey || agent.mcpKey, ids, { strict: true });
+    } catch (err) {
+      spinner?.stop();
+      fail(ctx, `Project ${agent.name}: ${err.message}`);
+      continue;
+    }
     if (foundServers.length > 0) {
       projectMcpFindings.push({ agent, configPath: projectConfigPath, foundServers });
     }
   }
+  const foundBackups = scanBackupFiles([...new Set(projectMcpPaths)]);
 
   spinner?.stop();
 
-  if (foundFiles.length === 0 && projectMcpFindings.length === 0 && foundSkills.length === 0) {
+  if (foundFiles.length === 0 && projectMcpFindings.length === 0 && foundSkills.length === 0 && foundBackups.length === 0) {
     quiet(ctx, () => infoMsg('No dxai-managed project files found in current directory.'));
-    return { files: [], skippedFiles: [], mcp: {}, skills: [] };
+    return { files: [], skippedFiles: [], mcp: {}, skills: [], backups: [], snapshots: [] };
   }
 
   // Select project files to remove. Non-interactive mirrors the interactive
-  // defaults: files that may carry custom edits (CLAUDE.md, AGENTS.md, ...) are
-  // NOT removed automatically — they're reported as skipped instead.
+  // defaults: instruction files and anything edited since dxai wrote it are NOT
+  // removed automatically — they're reported as skipped instead.
   let filesToRemove = [];
   let skippedFiles = [];
   if (foundFiles.length > 0) {
@@ -446,12 +487,11 @@ async function runProjectCleanup(ctx) {
       console.log();
       sectionHeader('Project Files Found');
 
-      const fileChoices = foundFiles.map((f) => {
-        const label = f.mayHaveCustomEdits
-          ? `${f.relativePath} (may contain custom edits)`
-          : f.relativePath;
-        return { name: label, value: f.absolutePath, checked: !f.mayHaveCustomEdits };
-      });
+      const fileChoices = foundFiles.map((f) => ({
+        name: f.mayHaveCustomEdits ? `${f.relativePath} (${f.reason})` : f.relativePath,
+        value: f.absolutePath,
+        checked: !f.mayHaveCustomEdits,
+      }));
 
       console.log();
       const { selectedFiles } = await prompt([
@@ -532,10 +572,24 @@ async function runProjectCleanup(ctx) {
     }
   }
 
+  // Backups of the project MCP files — same rule as system cleanup.
+  let deleteBackups = false;
+  if (foundBackups.length > 0) {
+    if (nonInteractive) {
+      deleteBackups = !!ctx.includeBackups;
+    } else {
+      console.log();
+      deleteBackups = await confirm(`Delete ${foundBackups.length} project backup file(s)?`, { defaultValue: false });
+    }
+  }
+
   const projectMcpCount = countIds(projectMcpToRemove);
-  if (filesToRemove.length === 0 && projectMcpCount === 0 && skillsToRemove.length === 0) {
-    quiet(ctx, () => infoMsg('Nothing selected for removal.'));
-    return { files: [], skippedFiles, mcp: {}, skills: [] };
+  if (filesToRemove.length === 0 && projectMcpCount === 0 && skillsToRemove.length === 0 && !deleteBackups) {
+    quiet(ctx, () => {
+      infoMsg('Nothing selected for removal.');
+      if (skippedFiles.length > 0) infoMsg(`Kept (may contain your edits): ${skippedFiles.join(', ')}`);
+    });
+    return { files: [], skippedFiles, mcp: {}, skills: [], backups: [], snapshots: [] };
   }
 
   // Summary & confirm (interactive only)
@@ -543,16 +597,17 @@ async function runProjectCleanup(ctx) {
     console.log();
     sectionHeader(dryRun ? 'Cleanup Summary (dry run)' : 'Cleanup Summary');
     if (filesToRemove.length > 0) infoMsg(`Files to remove: ${filesToRemove.length}`);
-    if (skippedFiles.length > 0) infoMsg(`Skipped (may contain custom edits): ${skippedFiles.join(', ')}`);
+    if (skippedFiles.length > 0) infoMsg(`Kept (may contain your edits): ${skippedFiles.join(', ')}`);
     if (projectMcpCount > 0) infoMsg(`Project MCP servers to remove: ${projectMcpCount}`);
     if (skillsToRemove.length > 0) infoMsg(`Skills to remove: ${skillsToRemove.length}`);
+    if (deleteBackups) infoMsg(`Backup files to delete: ${foundBackups.length}`);
   });
 
   if (!nonInteractive && !dryRun) {
     console.log();
     if (!(await confirm('Proceed with cleanup?', { defaultValue: false }))) {
       warnMsg('Cleanup cancelled.');
-      return { files: [], skippedFiles, mcp: {}, cancelled: true };
+      return { files: [], skippedFiles, mcp: {}, skills: [], backups: [], snapshots: [], cancelled: true };
     }
   }
 
@@ -561,6 +616,8 @@ async function runProjectCleanup(ctx) {
     skippedFiles,
     mcp: projectMcpToRemove,
     skills: skillsToRemove.map((s) => path.relative(cwd, s)),
+    backups: deleteBackups ? foundBackups.map((b) => path.relative(cwd, b)) : [],
+    snapshots: [],
   };
 
   // Execute (skipped entirely on --dry-run)
@@ -571,12 +628,14 @@ async function runProjectCleanup(ctx) {
     sectionHeader('Removing');
   });
 
+  const removedFiles = [];
   for (const filePath of filesToRemove) {
     try {
       fs.removeSync(filePath);
+      removedFiles.push(filePath);
       quiet(ctx, () => successMsg(`Removed: ${path.relative(cwd, filePath)}`));
     } catch (err) {
-      quiet(ctx, () => errorMsg(`Failed to remove ${path.relative(cwd, filePath)}: ${err.message}`));
+      fail(ctx, `Failed to remove ${path.relative(cwd, filePath)}: ${err.message}`);
     }
   }
 
@@ -587,10 +646,17 @@ async function runProjectCleanup(ctx) {
       removedSkillPaths.push(skillPath);
       quiet(ctx, () => successMsg(`Removed skill: ${path.relative(cwd, skillPath)}`));
     } catch (err) {
-      quiet(ctx, () => errorMsg(`Failed to remove ${skillPath}: ${err.message}`));
+      fail(ctx, `Failed to remove ${skillPath}: ${err.message}`);
     }
   }
   pruneSkillsLocks(removedSkillPaths);
+
+  if (deleteBackups) {
+    for (const backupPath of foundBackups) {
+      try { fs.removeSync(backupPath); } catch { /* best-effort */ }
+    }
+    quiet(ctx, () => successMsg(`Deleted ${foundBackups.length} backup file(s)`));
+  }
 
   for (const [agentId, serverIds] of Object.entries(projectMcpToRemove)) {
     const agent = AGENT_DEFINITIONS.find((a) => a.id === agentId);
@@ -599,13 +665,18 @@ async function runProjectCleanup(ctx) {
     const projectConfigPath = path.join(cwd, agent.projectMcpPath());
     try {
       // A project config dxai emptied out is deleted rather than left as `{}`.
-      const { removed, deletedFile } = (agent.projectConfigFormat || agent.configFormat) === 'toml'
-        ? removeTomlMcpServers(projectConfigPath, serverIds, { removeIfEmpty: true })
-        : removeJsonMcpServers(projectConfigPath, agent.projectMcpKey || agent.mcpKey, serverIds, { removeIfEmpty: true });
+      const opts = { removeIfEmpty: true, backup: !deleteBackups };
+      const { removed, deletedFile, backup } = (agent.projectConfigFormat || agent.configFormat) === 'toml'
+        ? removeTomlMcpServers(projectConfigPath, serverIds, opts)
+        : removeJsonMcpServers(projectConfigPath, agent.projectMcpKey || agent.mcpKey, serverIds, opts);
+      if (backup) report.snapshots.push(path.relative(cwd, backup));
       quiet(ctx, () => successMsg(`Removed ${removed} server(s) from project ${agent.name} config${deletedFile ? ' (file removed, nothing left in it)' : ''}`));
     } catch (err) {
-      quiet(ctx, () => errorMsg(`Failed to clean project ${agent.name} config: ${err.message}`));
+      fail(ctx, `Failed to clean project ${agent.name} config: ${err.message}`);
     }
+  }
+  if (report.snapshots.length > 0) {
+    quiet(ctx, () => infoMsg(`Backed up ${report.snapshots.length} project config file(s) first — \`dxai-cli rollback\` restores them.`));
   }
 
   const dirsToCheck = [
@@ -622,6 +693,8 @@ async function runProjectCleanup(ctx) {
     path.join(cwd, '.agents'),
     path.join(cwd, '.claude', 'skills'),
     path.join(cwd, '.claude'),
+    path.join(cwd, 'agent', 'skills'),
+    path.join(cwd, 'agent'),
   ];
 
   for (const dir of dirsToCheck) {
@@ -633,20 +706,9 @@ async function runProjectCleanup(ctx) {
   }
 
   // Prune the project manifest for the files, MCP servers and skills we removed.
-  pruneProjectManifest(cwd, filesToRemove, projectMcpToRemove);
+  pruneProjectManifest(cwd, removedFiles, projectMcpToRemove);
 
   return report;
-}
-
-// True when `child` is `parent` or lives underneath it, comparing real paths so
-// neither `..` segments nor a symlinked parent (macOS /var → /private/var) can
-// make a directory look like it is somewhere it is not.
-function realPath(p) {
-  try { return fs.realpathSync(p); } catch { return path.resolve(p); }
-}
-function isInside(parent, child) {
-  const rel = path.relative(realPath(parent), realPath(child));
-  return rel === '' || (!rel.startsWith('..') && !path.isAbsolute(rel));
 }
 
 // Drop removed files/servers from the project manifest, plus anything it still
@@ -669,9 +731,14 @@ function pruneProjectManifest(cwd, filePaths, projectMcpToRemove) {
     const agent = AGENT_DEFINITIONS.find((a) => a.id === agentId);
     if (!agent?.projectMcpPath) continue;
     const p = path.join(cwd, agent.projectMcpPath());
-    const live = (agent.projectConfigFormat || agent.configFormat) === 'toml'
-      ? scanTomlMcpConfig(p, Object.keys(servers))
-      : scanJsonMcpConfig(p, agent.projectMcpKey || agent.mcpKey, Object.keys(servers));
+    let live;
+    try {
+      live = (agent.projectConfigFormat || agent.configFormat) === 'toml'
+        ? scanTomlMcpConfig(p, Object.keys(servers))
+        : scanJsonMcpConfig(p, agent.projectMcpKey || agent.mcpKey, Object.keys(servers), { strict: true });
+    } catch {
+      continue; // unreadable proves nothing — keep the records
+    }
     for (const id of Object.keys(servers)) {
       if (!live.includes(id)) { delete servers[id]; changed = true; }
     }
@@ -681,7 +748,7 @@ function pruneProjectManifest(cwd, filePaths, projectMcpToRemove) {
     const remaining = manifestSkillDirs(entry, id).filter((d) => fs.existsSync(path.join(d, 'SKILL.md')));
     if (remaining.length === 0) { delete m.skills[id]; changed = true; }
     else if (remaining.length !== manifestSkillDirs(entry, id).length) {
-      m.skills[id] = { ...entry, dirs: remaining, path: path.dirname(remaining[0]) };
+      m.skills[id] = forgetDirs(entry, remaining);
       changed = true;
     }
   }
@@ -693,18 +760,26 @@ function pruneProjectManifest(cwd, filePaths, projectMcpToRemove) {
 const CLEANUP_SCOPES = ['system', 'project', 'both'];
 
 // `dxai cleanup [scope]` — interactive by default; --yes/--json run without
-// prompts (removing everything dxai-managed except custom-edit-prone files and
-// backups), --dry-run reports without touching anything.
+// prompts (removing everything dxai-managed except files that may carry the
+// user's edits, and backups), --dry-run reports without touching anything.
 export async function cleanup(scopeArg, opts = {}) {
   const runtime = normalizeOptions(opts);
   const json = runtime.json;
   const nonInteractive = runtime.nonInteractive || json;
   const dryRun = runtime.dryRun;
-  const ctx = { nonInteractive, dryRun, json, includeBackups: !!opts.backups };
+  const ctx = { nonInteractive, dryRun, json, includeBackups: !!opts.backups, errors: [] };
 
   let scope = scopeArg;
   if (scope && !CLEANUP_SCOPES.includes(scope)) {
     throw new Error(`Unknown cleanup scope: ${scope}. Known: ${CLEANUP_SCOPES.join(', ')}`);
+  }
+
+  // In the home directory the project paths *are* the global configs, and the
+  // project manifest is the system manifest. An explicit project cleanup there
+  // is refused; `both` just skips the project half.
+  const inHome = isHomeDirectory(process.cwd());
+  if (scope === 'project' && inHome) {
+    throw new Error('Project cleanup cannot run in your home directory: its project paths are your global configs. cd into the project first (use `cleanup system` for global configs).');
   }
 
   if (!json) {
@@ -732,17 +807,27 @@ export async function cleanup(scopeArg, opts = {}) {
       scope = picked;
     }
   }
+  if (scope === 'project' && inHome) {
+    throw new Error('Project cleanup cannot run in your home directory. cd into the project first.');
+  }
 
   const { home } = detectOS();
-  const report = { ok: true, dryRun, scope, system: null, project: null };
+  const report = { ok: true, dryRun, scope, system: null, project: null, errors: [] };
 
   if (scope === 'system' || scope === 'both') {
     report.system = await runSystemCleanup(home, ctx);
   }
 
-  if (scope === 'project' || scope === 'both') {
+  if (scope === 'both' && inHome) {
+    report.project = { skipped: 'home directory' };
+    quiet(ctx, () => infoMsg('Skipped project cleanup: this is your home directory, not a project.'));
+  } else if (scope === 'project' || scope === 'both') {
     report.project = await runProjectCleanup(ctx);
   }
+
+  report.errors = ctx.errors;
+  report.ok = ctx.errors.length === 0;
+  if (!report.ok) process.exitCode = 1;
 
   if (json) {
     process.stdout.write(JSON.stringify(report, null, 2) + '\n');
@@ -751,7 +836,8 @@ export async function cleanup(scopeArg, opts = {}) {
 
   console.log();
   if (dryRun) warnMsg('Dry run — no files were changed.');
-  else successMsg('Cleanup complete.');
+  else if (report.ok) successMsg('Cleanup complete.');
+  else errorMsg(`Cleanup finished with ${ctx.errors.length} error(s) — see above.`);
   console.log();
   return report;
 }

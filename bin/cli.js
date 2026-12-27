@@ -35,7 +35,7 @@ export function buildProgram() {
       .addOption(new Option('--agents <list>', 'comma-separated agent IDs (cursor,claude-code,vscode,vscode-insiders,codex,gemini,antigravity,antigravity-ide,antigravity-cli,devin-desktop,devin-cli; former ids like windsurf still work)').argParser(csv))
       .addOption(new Option('--mcp <list>', 'comma-separated MCP server IDs').argParser(csv))
       .addOption(new Option('--skills <list>', 'comma-separated skill IDs').argParser(csv))
-      .addOption(new Option('--tools <list>', 'comma-separated automation tool IDs (agent-browser,agent-device)').argParser(csv))
+      .addOption(new Option('--tools <list>', 'comma-separated automation tool IDs to install globally with npm (agent-browser,agent-device); none unless named').argParser(csv))
       .addOption(new Option('--features <list>', 'comma-separated project feature IDs').argParser(csv))
       .addOption(new Option('--stack <list>', 'comma-separated tech stack IDs').argParser(csv))
       .addOption(new Option('--profile <nameOrPath>', 'load a saved profile (name or path)'))
@@ -57,7 +57,7 @@ export function buildProgram() {
     program
       .command('project')
       .alias('init')
-      .description('Project-level setup (stack, rules, CLAUDE.md, .editorconfig, etc.)')
+      .description('Project-level setup (AGENTS.md project facts, CLAUDE.md, project MCP, .editorconfig, etc.)')
       .action(async (opts) => {
         await run('project', opts);
       })
@@ -140,6 +140,7 @@ export function buildProgram() {
     .addOption(new Option('--agents <list>', 'comma-separated agent IDs').argParser(csv))
     .addOption(new Option('--mcp <list>', 'comma-separated MCP server IDs').argParser(csv))
     .addOption(new Option('--skills <list>', 'comma-separated skill IDs').argParser(csv))
+    .addOption(new Option('--tools <list>', 'comma-separated automation tool IDs (installed globally with npm)').argParser(csv))
     .addOption(new Option('--features <list>', 'comma-separated feature IDs').argParser(csv))
     .addOption(new Option('--stack <list>', 'comma-separated stack IDs').argParser(csv))
     .addOption(new Option('--here', 'save as project-local ./.dxai/profile.json instead'))
@@ -223,8 +224,8 @@ Examples:
   $ npx dxai-cli system                              # interactive system setup
   $ npx dxai-cli project --yes                       # accept defaults, no prompts
   $ npx dxai-cli system -y --agents cursor,claude-code --mcp github,playwright
-  $ npx dxai-cli project -y --stack react,node --features cursor-rules,agents-md
-  $ CI=true npx dxai-cli system --agents cursor      # non-interactive (CI mode)
+  $ npx dxai-cli project -y --stack react,node --features agents-md,cursor-commands
+  $ CI=true npx dxai-cli system --agents cursor      # non-interactive, JSON output
   $ npx dxai-cli save-profile myteam --agents cursor --mcp github,playwright
   $ npx dxai-cli add github playwright               # add MCP servers to detected agents
   $ npx dxai-cli add context7 --agents cursor,codex  # target specific agents
@@ -244,7 +245,7 @@ Profiles are auto-loaded from (in order):
 Pass --no-profile to skip auto-discovery, or --profile <nameOrPath> to override.
 
 Environment:
-  CI=true                  Force non-interactive output (plain text, no spinners)
+  CI=true                  Non-interactive, with JSON output (same as --yes --json)
   NO_COLOR=1               Disable colored output
   DXAI_DRY_RUN=1           Equivalent to --dry-run
   DXAI_NO_AUTO_UPDATE=1    Disable the periodic catalog refresh (same as --no-update)

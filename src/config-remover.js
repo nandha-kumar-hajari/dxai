@@ -3,7 +3,8 @@ import path from 'path';
 import { execFileSync } from 'child_process';
 import { warnMsg } from './branding.js';
 import { writeJsonAtomic, writeFileAtomic } from './fs-atomic.js';
-import { CURSOR_COMMANDS } from './registry/stacks.js';
+import { backupFile } from './backup.js';
+import { fileSha256 } from './manifest.js';
 
 function escapeRegExp(s) {
   return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -21,26 +22,32 @@ function tomlHeaderRe(id) {
 // ── JSON Config Scanning & Removal ──
 
 // Scan a JSON config file for known MCP server IDs under a given key.
-// Returns array of server IDs found.
-export function scanJsonMcpConfig(filePath, mcpKey, knownIds) {
+// Returns array of server IDs found. An unparseable file reads as "none found"
+// with a warning, or throws with `strict` — callers about to act on the answer
+// (remove, cleanup) must not mistake "can't read it" for "not there".
+export function scanJsonMcpConfig(filePath, mcpKey, knownIds, { strict = false } = {}) {
   if (!fs.existsSync(filePath)) return [];
 
+  let config;
   try {
-    const config = fs.readJsonSync(filePath);
-    if (!config[mcpKey] || typeof config[mcpKey] !== 'object') return [];
-
-    return knownIds.filter((id) => id in config[mcpKey]);
+    config = fs.readJsonSync(filePath);
   } catch (err) {
+    if (strict) throw new Error(`Could not parse ${filePath} as JSON: ${err.message}`, { cause: err });
     warnMsg(`Could not parse ${filePath}: ${err.message}`);
     return [];
   }
+  if (!config?.[mcpKey] || typeof config[mcpKey] !== 'object') return [];
+  return knownIds.filter((id) => id in config[mcpKey]);
 }
 
 // Remove specific server IDs from a JSON MCP config.
 // If the mcpKey object becomes empty, removes it entirely. With
 // `removeIfEmpty`, a file left with no keys at all is deleted instead of being
 // rewritten as `{}` — used for project-level files dxai created itself.
-export function removeJsonMcpServers(filePath, mcpKey, idsToRemove, { removeIfEmpty = false } = {}) {
+// The file is snapshotted to `.bak.<ts>` before it is changed or deleted (pass
+// `backup: false` only when the caller is deleting backups anyway), so
+// `dxai rollback` can undo a removal. Returns { removed, backup, deletedFile }.
+export function removeJsonMcpServers(filePath, mcpKey, idsToRemove, { removeIfEmpty = false, backup = true } = {}) {
   if (!fs.existsSync(filePath)) return { removed: 0 };
 
   let config;
@@ -67,13 +74,14 @@ export function removeJsonMcpServers(filePath, mcpKey, idsToRemove, { removeIfEm
 
   if (removed === 0) return { removed };
 
+  const snapshot = backup ? backupFile(filePath) : null;
   if (removeIfEmpty && Object.keys(config).length === 0) {
     fs.removeSync(filePath);
-    return { removed, deletedFile: true };
+    return { removed, backup: snapshot, deletedFile: true };
   }
 
   writeJsonAtomic(filePath, config, { spaces: 2 });
-  return { removed };
+  return { removed, backup: snapshot };
 }
 
 // ── TOML Config Scanning & Removal ──
@@ -98,7 +106,8 @@ export function scanTomlMcpConfig(filePath, knownIds) {
 // writer's own layout separates sections with blank lines, and a character
 // regex over the whole file mis-measured those (see tomlHeaderRe).
 // With `removeIfEmpty`, a file left with nothing but whitespace is deleted.
-export function removeTomlMcpServers(filePath, idsToRemove, { removeIfEmpty = false } = {}) {
+// Snapshotted first, like removeJsonMcpServers.
+export function removeTomlMcpServers(filePath, idsToRemove, { removeIfEmpty = false, backup = true } = {}) {
   if (!fs.existsSync(filePath)) return { removed: 0 };
 
   let content;
@@ -132,24 +141,36 @@ export function removeTomlMcpServers(filePath, idsToRemove, { removeIfEmpty = fa
 
   if (removed === 0) return { removed };
 
+  const snapshot = backup ? backupFile(filePath) : null;
   content = lines.join('\n').trimEnd() + '\n';
   if (removeIfEmpty && content.trim() === '') {
     fs.removeSync(filePath);
-    return { removed, deletedFile: true };
+    return { removed, backup: snapshot, deletedFile: true };
   }
   writeFileAtomic(filePath, content);
-  return { removed };
+  return { removed, backup: snapshot };
 }
 
 // ── Claude Code CLI Scanning & Removal ──
 
-// True when `id` appears in `claude mcp list` output as a whole token — a bare
-// substring check would let "git" match "github" and skip/remove the wrong
-// server. Boundaries are anything outside the id charset [A-Za-z0-9_-].
+// Server names from `claude mcp list` output. Each server is one line of the
+// form `<name>: <command or url> - <status>`; only the part before the first
+// `: ` is the name. Matching an id anywhere on the line would read a server
+// whose *URL* mentions `context7.com` or whose command runs `@playwright/mcp` as
+// dxai's `context7` / `playwright`, then skip adding or remove the wrong thing.
+// Cloud-managed servers (`claude.ai Notion: …`) carry a space in the name and
+// never match a catalogue id, so they drop out here too.
+export function claudeMcpServerNames(output) {
+  const names = new Set();
+  for (const line of (output || '').split('\n')) {
+    const m = /^\s*([A-Za-z0-9][A-Za-z0-9._-]*):\s/.exec(line);
+    if (m) names.add(m[1]);
+  }
+  return names;
+}
+
 export function outputHasServerId(output, id) {
-  if (!output || !id) return false;
-  const re = new RegExp(`(^|[^A-Za-z0-9_-])${escapeRegExp(id)}([^A-Za-z0-9_-]|$)`, 'm');
-  return re.test(output);
+  return Boolean(id) && claudeMcpServerNames(output).has(id);
 }
 
 // `claude mcp list` output, or '' when the CLI is missing/unresponsive.
@@ -166,7 +187,11 @@ export function listClaudeCodeMcpOutput() {
   }
 }
 
-// Remove MCP servers from Claude Code via CLI.
+// Remove MCP servers from Claude Code via CLI. dxai adds at user scope, so it
+// removes at user scope: without `--scope`, the CLI removes from whichever scope
+// holds the name first, which can be a project-local server of the same name.
+// Claude Code's own config file (~/.claude.json) also holds unrelated state, so
+// it is not snapshotted — `dxai add` re-creates a server removed by mistake.
 export function removeClaudeCodeMcpServers(serverIds) {
   let removed = 0;
   const errors = [];
@@ -174,7 +199,7 @@ export function removeClaudeCodeMcpServers(serverIds) {
   for (const id of serverIds) {
     try {
       // argv form (no shell) so an id can never be interpreted as a command.
-      execFileSync('claude', ['mcp', 'remove', id], {
+      execFileSync('claude', ['mcp', 'remove', '--scope', 'user', id], {
         stdio: 'pipe',
         timeout: 10000,
       });
@@ -187,18 +212,11 @@ export function removeClaudeCodeMcpServers(serverIds) {
   return { removed, errors };
 }
 
-// Scan Claude Code for known MCP server IDs.
+// Which of `knownIds` Claude Code has configured, by exact server name.
 export function scanClaudeCodeMcpServers(knownIds) {
-  const output = listClaudeCodeMcpOutput();
-  if (!output) return [];
-
-  // Filter out cloud-managed servers (lines starting with "claude.ai ")
-  const localLines = output
-    .split('\n')
-    .filter((line) => !line.trim().startsWith('claude.ai '))
-    .join('\n');
-
-  return knownIds.filter((id) => outputHasServerId(localLines, id));
+  if (knownIds.length === 0) return [];
+  const names = claudeMcpServerNames(listClaudeCodeMcpOutput());
+  return knownIds.filter((id) => names.has(id));
 }
 
 // ── Backup File Scanning ──
@@ -230,114 +248,54 @@ export function scanBackupFiles(configFilePaths) {
   return backups;
 }
 
-// ── Skill Directory Scanning ──
-
-// Find installed skill directories matching known skill IDs.
-export function scanSkillDirectories(baseDirs, knownSkillIds) {
-  const found = [];
-
-  for (const baseDir of baseDirs) {
-    if (!fs.existsSync(baseDir)) continue;
-
-    try {
-      const entries = fs.readdirSync(baseDir);
-      for (const entry of entries) {
-        const fullPath = path.join(baseDir, entry);
-        if (knownSkillIds.includes(entry) && fs.statSync(fullPath).isDirectory()) {
-          found.push({ id: entry, path: fullPath, baseDir });
-        }
-      }
-    } catch {
-      // Skip unreadable directories
-    }
-  }
-
-  return found;
-}
-
 // ── Project File Scanning ──
 
-// Files that may contain user customizations
+// Instruction files people are expected to edit: never removed by `--yes`, and
+// unchecked by default in the interactive picker, even when unmodified.
 const CUSTOM_EDIT_FILES = new Set([
   'CLAUDE.md', 'GEMINI.md', 'AGENTS.md',
   '.gitattributes', '.editorconfig',
 ]);
 
-// Known project files that dxai generates.
-const KNOWN_PROJECT_FILES = [
-  'CLAUDE.md',
-  'GEMINI.md',
-  'AGENTS.md',
-  '.gitattributes',
-  '.editorconfig',
-  '.cursorignore',
-];
+// True when `child` is `parent` or lives underneath it, comparing real paths so
+// neither `..` segments nor a symlinked parent (macOS /var → /private/var) can
+// make a path look like it is somewhere it is not.
+export function realPath(p) {
+  try { return fs.realpathSync(p); } catch { return path.resolve(p); }
+}
+export function isInside(parent, child) {
+  const rel = path.relative(realPath(parent), realPath(child));
+  return rel === '' || (!rel.startsWith('..') && !path.isAbsolute(rel));
+}
 
-// Scan for dxai-generated project files in the current working directory.
-// Returns array of { relativePath, absolutePath, mayHaveCustomEdits }.
-export function scanProjectFiles(cwd) {
+// The project files dxai generated, as recorded in the project manifest, that
+// still exist. Never a directory scan: a file the manifest does not name is the
+// user's, whatever it is called. A checked-out `.dxai/manifest.json` is repo
+// content, so an entry pointing outside the project is ignored.
+// Returns [{ relativePath, absolutePath, mayHaveCustomEdits, reason }] where
+// `mayHaveCustomEdits` means "leave it unless the user explicitly picks it":
+// an instruction file, a file changed since dxai wrote it, or one recorded by an
+// older dxai without a content hash to compare against.
+export function recordedProjectFiles(cwd, manifest) {
   const found = [];
+  for (const entry of manifest?.files || []) {
+    const rel = entry?.relativePath;
+    if (typeof rel !== 'string' || !rel) continue;
+    const absolutePath = path.join(cwd, rel);
+    if (!fs.existsSync(absolutePath) || !isInside(cwd, absolutePath)) continue;
 
-  for (const file of KNOWN_PROJECT_FILES) {
-    const fullPath = path.join(cwd, file);
-    if (fs.existsSync(fullPath)) {
-      found.push({
-        relativePath: file,
-        absolutePath: fullPath,
-        mayHaveCustomEdits: CUSTOM_EDIT_FILES.has(file),
-      });
-    }
-  }
-
-  const rulesDir = path.join(cwd, '.cursor', 'rules');
-  if (fs.existsSync(rulesDir)) {
-    try {
-      const files = fs.readdirSync(rulesDir).filter((f) => f.endsWith('.mdc'));
-      for (const file of files) {
-        found.push({
-          relativePath: path.join('.cursor', 'rules', file),
-          absolutePath: path.join(rulesDir, file),
-          mayHaveCustomEdits: false,
-        });
+    let reason = null;
+    if (CUSTOM_EDIT_FILES.has(rel)) reason = 'instruction file';
+    else if (!entry.sha256) reason = 'recorded without a content hash';
+    else {
+      try {
+        if (fileSha256(absolutePath) !== entry.sha256) reason = 'edited since dxai wrote it';
+      } catch {
+        reason = 'unreadable';
       }
-    } catch {
-      // Skip
     }
+    found.push({ relativePath: rel, absolutePath, mayHaveCustomEdits: reason !== null, reason });
   }
-
-  // Legacy location: Cursor retired `.cursor/commands/*.md`; older dxai runs
-  // wrote the slash commands there.
-  const commandsDir = path.join(cwd, '.cursor', 'commands');
-  if (fs.existsSync(commandsDir)) {
-    try {
-      const files = fs.readdirSync(commandsDir).filter((f) => f.endsWith('.md'));
-      for (const file of files) {
-        found.push({
-          relativePath: path.join('.cursor', 'commands', file),
-          absolutePath: path.join(commandsDir, file),
-          mayHaveCustomEdits: false,
-        });
-      }
-    } catch {
-      // Skip
-    }
-  }
-
-  // Current location: each generated slash command is
-  // `.cursor/skills/<name>/SKILL.md` (see writeCursorCommands). Only the
-  // command names dxai itself generates are candidates — a user's own skills
-  // living next to them are never touched.
-  const skillsDir = path.join(cwd, '.cursor', 'skills');
-  for (const name of Object.keys(CURSOR_COMMANDS)) {
-    const skillFile = path.join(skillsDir, name, 'SKILL.md');
-    if (!fs.existsSync(skillFile)) continue;
-    found.push({
-      relativePath: path.join('.cursor', 'skills', name, 'SKILL.md'),
-      absolutePath: skillFile,
-      mayHaveCustomEdits: false,
-    });
-  }
-
   return found;
 }
 

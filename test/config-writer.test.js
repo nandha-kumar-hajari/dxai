@@ -4,7 +4,7 @@ import fs from 'fs-extra';
 import path from 'path';
 import os from 'os';
 import {
-  writeMcpConfigs, writeProjectMcpConfigs, pinPackageVersion, installSkills, downloadSkillMarkdown,
+  writeMcpConfigs, writeProjectMcpConfigs, pinPackageVersion, installSkills, downloadSkillMarkdown, writeProjectInstructions,
   resolveClaudeEnvArgs, commandAsSkill, writeCursorCommands,
 } from '../src/config-writer.js';
 import { MCP_SERVERS } from '../src/registry/mcp-servers.js';
@@ -193,6 +193,23 @@ test('installSkills: an already-installed skill is mirrored to .claude/skills fo
   });
 });
 
+test('installSkills reports only the directories it created — never a user\'s own skill of the same name', async () => {
+  await inTmp(async () => {
+    const pdf = [{ id: 'pdf', name: 'PDF', repo: 'o/r', path: '.' }];
+    fs.outputFileSync(path.join('.agents', 'skills', 'pdf', 'SKILL.md'), '# pdf');
+    fs.outputFileSync(path.join('.claude', 'skills', 'pdf', 'SKILL.md'), '# the team\'s own pdf skill');
+    const r = await installSkills(['pdf'], pdf, [agent('claude-code')]);
+    assert.deepEqual(r.dirs, {}, 'both directories pre-existed');
+    assert.deepEqual(r.skipped, ['pdf']);
+    assert.equal(fs.readFileSync(path.join('.claude', 'skills', 'pdf', 'SKILL.md'), 'utf-8'), '# the team\'s own pdf skill');
+
+    fs.removeSync('.claude');
+    const again = await installSkills(['pdf'], pdf, [agent('claude-code')]);
+    assert.deepEqual(again.dirs.pdf.map(tail), [path.join('skills', 'pdf')]);
+    assert.ok(again.dirs.pdf[0].includes(path.join('.claude', 'skills')), 'the mirror dxai just made is recorded');
+  });
+});
+
 // ── Claude Code env resolution ──
 test('resolveClaudeEnvArgs: fills --env from the environment and drops unset pairs', () => {
   const args = ['mcp', 'add', '--scope', 'user', '--env', 'A=${A}', '--env', 'B=${B}', '--transport', 'stdio', 'x', '--', 'npx', 'pkg'];
@@ -312,4 +329,105 @@ test('backup pruning: at most 5 .bak snapshots survive per file', () => {
   assert.equal(backups.length, 5);
   // The oldest seeds are gone; the newest survivors remain.
   assert.ok(!backups.includes('mcp.json.bak.2020-01-01T00-00-01'));
+});
+
+// ── Secrets never land in project files (2026-09-26 audit) ──
+test('writeProjectMcpConfigs refuses to write an env secret into a file the agent cannot interpolate', async () => {
+  const antigravityCli = AGENT_DEFINITIONS.find((a) => a.id === 'antigravity-cli');
+  const claudeCode = AGENT_DEFINITIONS.find((a) => a.id === 'claude-code');
+  const prev = process.env.SLACK_BOT_TOKEN;
+  process.env.SLACK_BOT_TOKEN = 'xoxb-DO-NOT-LEAK';
+  try {
+    await inTmp(async () => {
+      const results = writeProjectMcpConfigs([antigravityCli, claudeCode], ['slack'], MCP_SERVERS);
+      assert.equal(results['antigravity-cli'].added, 0);
+      assert.match(results['antigravity-cli'].errors[0].error, /add "slack" globally instead|Add "slack" globally instead/);
+      assert.ok(!fs.existsSync(path.join('.agents', 'mcp_config.json')));
+      // Claude Code's .mcp.json expands ${VAR} itself, so it gets the reference, never the value.
+      const mcpJson = fs.readFileSync('.mcp.json', 'utf8');
+      assert.match(mcpJson, /\$\{SLACK_BOT_TOKEN\}/);
+      assert.doesNotMatch(mcpJson, /xoxb-DO-NOT-LEAK/);
+    });
+  } finally {
+    if (prev === undefined) delete process.env.SLACK_BOT_TOKEN; else process.env.SLACK_BOT_TOKEN = prev;
+  }
+});
+
+test('writeProjectMcpConfigs refuses a server whose required input is a secret, for every agent', async () => {
+  const cursor = AGENT_DEFINITIONS.find((a) => a.id === 'cursor');
+  const server = {
+    id: 'keyed', transport: { type: 'stdio', command: 'npx', args: ['-y', 'keyed-mcp', '{api_key}'] },
+    requiresInput: { api_key: { prompt: 'API key', placeholder: '{api_key}', secret: true } },
+  };
+  server.configs = { cursor: { type: 'stdio', command: 'npx', args: ['-y', 'keyed-mcp', '{api_key}'] } };
+  server.projectConfigs = server.configs;
+  await inTmp(async () => {
+    const results = writeProjectMcpConfigs([cursor], ['keyed'], [server], { keyed: { api_key: 'sk-live-123' } });
+    assert.match(results.cursor.errors[0].error, /takes a secret \(api_key\)/);
+    assert.ok(!fs.existsSync(path.join('.cursor', 'mcp.json')));
+  });
+  // The same server may still be written to a user-level config (0600, outside the repo).
+  const cfg = await inTmp(async () => {
+    const fakeHome = path.join(process.cwd(), 'home');
+    const global = { ...cursor, globalMcpPath: () => path.join(fakeHome, 'mcp.json') };
+    writeMcpConfigs([global], ['keyed'], [server], { keyed: { api_key: 'sk-live-123' } });
+    return fs.readJsonSync(path.join(fakeHome, 'mcp.json'));
+  });
+  assert.deepEqual(cfg.mcpServers.keyed.args, ['-y', 'keyed-mcp', 'sk-live-123']);
+});
+
+// ── Agent instruction files: only for agents that can't read AGENTS.md themselves ──
+const defOf = (id, version = null) => ({ ...AGENT_DEFINITIONS.find((a) => a.id === id), version });
+
+test('writeProjectInstructions: current Claude Code reads AGENTS.md natively — no CLAUDE.md', async () => {
+  await inTmp(async () => {
+    const { written, notes } = writeProjectInstructions([defOf('claude-code', '2.1.283')], ['node'], null, { agentsMd: true });
+    assert.deepEqual(written, []);
+    assert.ok(!fs.existsSync('CLAUDE.md'), 'a CLAUDE.md would stop Claude Code reading nested AGENTS.md files');
+    assert.match(notes[0].message, /reads AGENTS\.md itself/);
+  });
+});
+
+test('writeProjectInstructions: Claude Code not installed here counts as current', async () => {
+  await inTmp(async () => {
+    assert.deepEqual(writeProjectInstructions([defOf('claude-code')], [], null, { agentsMd: true }).written, []);
+  });
+});
+
+test('writeProjectInstructions: an older Claude Code gets a one-line import, with an upgrade note', async () => {
+  await inTmp(async () => {
+    const { written, notes } = writeProjectInstructions([defOf('claude-code', '2.1.276')], [], null, { agentsMd: true });
+    assert.deepEqual(written, ['CLAUDE.md']);
+    assert.match(fs.readFileSync('CLAUDE.md', 'utf8'), /^@AGENTS\.md$/m);
+    assert.equal(notes[0].level, 'warn');
+    assert.match(notes[0].message, /predates native AGENTS\.md support/);
+  });
+});
+
+test('writeProjectInstructions: Gemini CLI has no native support recorded, so GEMINI.md imports AGENTS.md', async () => {
+  await inTmp(async () => {
+    const { written } = writeProjectInstructions([defOf('gemini', '0.9.0'), defOf('cursor')], [], null, { agentsMd: true });
+    assert.deepEqual(written, ['GEMINI.md']);
+    assert.match(fs.readFileSync('GEMINI.md', 'utf8'), /^@\.\/AGENTS\.md$/m);
+  });
+});
+
+test('writeProjectInstructions: without an AGENTS.md, the agent\'s file carries the facts itself', async () => {
+  await inTmp(async () => {
+    const { written } = writeProjectInstructions([defOf('claude-code', '2.1.283')], ['go'], null, { agentsMd: false });
+    assert.deepEqual(written, ['CLAUDE.md']);
+    assert.match(fs.readFileSync('CLAUDE.md', 'utf8'), /Stack: Go/);
+  });
+});
+
+test('writeProjectInstructions: an existing CLAUDE.md that doesn\'t import AGENTS.md is kept, with a warning', async () => {
+  await inTmp(async () => {
+    fs.writeFileSync('CLAUDE.md', '# ours\nSee AGENTS.md for context.\n');
+    const { written, notes } = writeProjectInstructions([defOf('claude-code', '2.1.283')], [], null, { agentsMd: true });
+    assert.deepEqual(written, []);
+    assert.equal(fs.readFileSync('CLAUDE.md', 'utf8'), '# ours\nSee AGENTS.md for context.\n');
+    assert.match(notes[0].message, /doesn't import AGENTS\.md.*`@AGENTS\.md`/);
+    fs.writeFileSync('CLAUDE.md', '# ours\n@AGENTS.md\n');
+    assert.deepEqual(writeProjectInstructions([defOf('claude-code', '2.1.283')], [], null, { agentsMd: true }).notes, []);
+  });
 });

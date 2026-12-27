@@ -1,3 +1,5 @@
 # CLAUDE.md
 
-See [AGENTS.md](./AGENTS.md) for all project context, architecture, conventions, and rules.
+@AGENTS.md
+
+<!-- AGENTS.md is the single source of project context (imported above). Claude Code 2.1.281+ also reads it natively; the import keeps older and Bedrock sessions working. -->

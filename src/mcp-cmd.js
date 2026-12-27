@@ -25,7 +25,7 @@ import {
   scanClaudeCodeMcpServers, removeClaudeCodeMcpServers,
 } from './config-remover.js';
 import {
-  recordSystemMcp, recordProjectMcp, unrecordSystemMcp, unrecordProjectMcp,
+  recordSystemMcp, recordProjectMcp, unrecordSystemMcp, unrecordProjectMcp, assertProjectDirectory,
 } from './manifest.js';
 import { normalizeOptions, partitionByKnown } from './runtime.js';
 import { collectMcpInputs } from './index.js';
@@ -118,6 +118,7 @@ export async function addMcp(serverIds = [], opts = {}) {
   const runtime = normalizeOptions(opts);
   const project = !!opts.project;
   const home = os.homedir();
+  if (project) assertProjectDirectory();
 
   const { ids, servers, live } = await resolveServerList(serverIds);
   const agents = resolveTargetAgents(runtime, home, { project });
@@ -180,19 +181,21 @@ export async function addMcp(serverIds = [], opts = {}) {
   console.log();
 }
 
-// Scan one agent for which of `ids` are actually present in its config.
+// Scan one agent for which of `ids` are actually present in its config. Throws
+// when the config can't be parsed.
 function scanPresent(agent, ids, home, project) {
+  const strict = { strict: true };
   if (project) {
     const p = path.join(process.cwd(), agent.projectMcpPath());
     const format = agent.projectConfigFormat || agent.configFormat;
     return format === 'toml'
       ? { path: p, present: scanTomlMcpConfig(p, ids) }
-      : { path: p, present: scanJsonMcpConfig(p, agent.projectMcpKey || agent.mcpKey, ids) };
+      : { path: p, present: scanJsonMcpConfig(p, agent.projectMcpKey || agent.mcpKey, ids, strict) };
   }
   switch (agent.configFormat) {
     case 'json': {
       const p = agent.globalMcpPath(home);
-      return { path: p, present: scanJsonMcpConfig(p, agent.mcpKey, ids) };
+      return { path: p, present: scanJsonMcpConfig(p, agent.mcpKey, ids, strict) };
     }
     case 'toml': {
       const p = agent.globalMcpPath(home);
@@ -205,11 +208,12 @@ function scanPresent(agent, ids, home, project) {
   }
 }
 
-// Remove `ids` from one agent's config; returns the count removed. The
-// project-level file can use a different format/key than the global config
-// (Claude Code: `claude mcp remove` globally, `.mcp.json` in a project), so
-// --project must be honoured here exactly as scanPresent does — otherwise a
-// project removal would silently hit the user's global config instead.
+// Remove `ids` from one agent's config. The project-level file can use a
+// different format/key than the global config (Claude Code: `claude mcp remove`
+// globally, `.mcp.json` in a project), so --project must be honoured here
+// exactly as scanPresent does — otherwise a project removal would silently hit
+// the user's global config instead. Returns { removed, backup, errors }; a file
+// that can't be parsed throws.
 function removeFrom(agent, ids, configPath, { project = false } = {}) {
   const format = project ? (agent.projectConfigFormat || agent.configFormat) : agent.configFormat;
   const key = project ? (agent.projectMcpKey || agent.mcpKey) : agent.mcpKey;
@@ -217,13 +221,13 @@ function removeFrom(agent, ids, configPath, { project = false } = {}) {
   const opts = { removeIfEmpty: project };
   switch (format) {
     case 'json':
-      return removeJsonMcpServers(configPath, key, ids, opts).removed;
+      return { errors: [], ...removeJsonMcpServers(configPath, key, ids, opts) };
     case 'toml':
-      return removeTomlMcpServers(configPath, ids, opts).removed;
+      return { errors: [], ...removeTomlMcpServers(configPath, ids, opts) };
     case 'cli':
-      return removeClaudeCodeMcpServers(ids).removed;
+      return removeClaudeCodeMcpServers(ids);
     default:
-      return 0;
+      return { removed: 0, errors: [] };
   }
 }
 
@@ -232,6 +236,7 @@ export async function removeMcp(serverIds = [], opts = {}) {
   const runtime = normalizeOptions(opts);
   const project = !!opts.project;
   const home = os.homedir();
+  if (project) assertProjectDirectory();
 
   // Removal is by catalogue id or the slug a registry name was added under;
   // no live lookup is needed to take something out of a config.
@@ -248,8 +253,16 @@ export async function removeMcp(serverIds = [], opts = {}) {
   }
 
   const removed = [];
+  const errors = [];
   for (const agent of agents) {
-    const { path: configPath, present } = scanPresent(agent, ids, home, project);
+    let scan;
+    try {
+      scan = scanPresent(agent, ids, home, project);
+    } catch (err) {
+      errors.push({ agentId: agent.id, error: err.message });
+      continue;
+    }
+    const { path: configPath, present } = scan;
     if (present.length === 0) continue;
 
     if (runtime.dryRun) {
@@ -257,33 +270,44 @@ export async function removeMcp(serverIds = [], opts = {}) {
       continue;
     }
 
-    let count;
+    let result;
     try {
-      count = removeFrom(agent, present, configPath, { project });
+      result = removeFrom(agent, present, configPath, { project });
     } catch (err) {
-      if (!runtime.json) warnMsg(`${agent.name}: ${err.message}`);
+      errors.push({ agentId: agent.id, error: err.message });
       continue;
     }
-    if (count > 0) {
-      if (project) unrecordProjectMcp(agent.id, present);
-      else unrecordSystemMcp(agent.id, present);
-      removed.push({ agent: agent.name, agentId: agent.id, path: configPath, removed: present });
+    for (const e of result.errors || []) errors.push({ agentId: agent.id, id: e.id, error: e.error });
+    const gone = present.filter((id) => !(result.errors || []).some((e) => e.id === id));
+    if (result.removed > 0 && gone.length > 0) {
+      if (project) unrecordProjectMcp(agent.id, gone);
+      else unrecordSystemMcp(agent.id, gone);
+      removed.push({ agent: agent.name, agentId: agent.id, path: configPath, removed: gone, backup: result.backup || null });
     }
   }
 
+  // A removal that failed anywhere is a failed command, in both output modes.
+  const ok = errors.length === 0;
+  if (!ok) process.exitCode = 1;
+
   if (runtime.json) {
-    process.stdout.write(JSON.stringify({ ok: true, dryRun: runtime.dryRun, project, removed }, null, 2) + '\n');
+    process.stdout.write(JSON.stringify({ ok, dryRun: runtime.dryRun, project, removed, errors }, null, 2) + '\n');
     return;
   }
 
+  for (const e of errors) {
+    const agentName = AGENT_DEFINITIONS.find((a) => a.id === e.agentId)?.name || e.agentId;
+    warnMsg(`${agentName}: ${e.id ? `"${e.id}" — ` : ''}${e.error}`);
+  }
   if (removed.length === 0) {
-    infoMsg(`None of [${ids.join(', ')}] were present in the targeted ${project ? 'project' : 'system'} configs.`);
+    if (ok) infoMsg(`None of [${ids.join(', ')}] were present in the targeted ${project ? 'project' : 'system'} configs.`);
     console.log();
     return;
   }
   for (const r of removed) {
     const verb = runtime.dryRun ? 'would remove' : 'removed';
     successMsg(`${r.agent}: ${verb} ${r.removed.join(', ')}` + (r.path ? ` → ${r.path}` : ''));
+    if (r.backup) infoMsg(`Backed up: ${path.basename(r.backup)} (\`dxai-cli rollback\` restores it)`);
   }
   console.log();
   if (runtime.dryRun) warnMsg('Dry run — no files were changed.');

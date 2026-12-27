@@ -124,6 +124,16 @@ test('pickTransport: required positional argument becomes a placeholder input', 
   });
 });
 
+test('pickTransport: a secret argument is marked secret, so it never lands in a project file', () => {
+  const r = pickTransport(record({
+    name: 'x/keyed',
+    packages: [npmPkg('keyed-mcp', {
+      packageArguments: [{ type: 'positional', valueHint: 'api_key', description: 'API key', isRequired: true, isSecret: true }],
+    })],
+  }));
+  assert.deepEqual(r.requiresInput.api_key, { prompt: 'API key', default: undefined, placeholder: '{api_key}', secret: true });
+});
+
 test('pickTransport: only isRequired env vars are collected', () => {
   const r = pickTransport(record({
     name: 'x/y',

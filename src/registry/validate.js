@@ -170,6 +170,7 @@ export function validateInputs(id, { requiresEnv, requiresInput } = {}) {
         for (const field of ['prompt', 'placeholder']) {
           if (def[field] !== undefined && !isCleanConfigString(def[field])) problems.push(`server ${id}: requiresInput.${key}.${field} must be a plain string`);
         }
+        if (def.secret !== undefined && typeof def.secret !== 'boolean') problems.push(`server ${id}: requiresInput.${key}.secret must be a boolean`);
         if (def.default !== undefined && def.default !== null) {
           if (!isCleanConfigString(def.default) || /["\\]/.test(def.default)) {
             problems.push(`server ${id}: requiresInput.${key}.default must be a plain string without quotes or backslashes`);

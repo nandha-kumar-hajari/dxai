@@ -9,7 +9,7 @@ const githubHref = 'https://github.com/nandha-kumar-hajari/dxai';
 // Each agent gets configured and ticked in sequence. Files are the real ones
 // project mode writes per agent — nothing invented.
 const fanout = [
-  { agent: 'Cursor', files: '.cursor/rules · commands · mcp.json' },
+  { agent: 'Cursor', files: 'AGENTS.md · .cursor/skills · mcp.json' },
   { agent: 'Claude Code', files: 'CLAUDE.md' },
   { agent: 'VS Code', files: '.vscode/mcp.json' },
   { agent: 'Codex CLI', files: 'AGENTS.md' },
@@ -33,9 +33,9 @@ const fanout = [
       </h1>
       <p class="dx-hero-lede">
         One command detects your stack and writes the files every agent reads —
-        AGENTS.md, CLAUDE.md, Cursor rules, project MCP configs — for Cursor,
+        AGENTS.md, Cursor commands, project MCP configs — for Cursor,
         Claude&nbsp;Code, VS&nbsp;Code, Codex, Gemini, Windsurf, and Antigravity.
-        Merged, never overwritten. Backed up, tracked, reversible.
+        Merged, never overwritten. Snapshotted before every edit, tracked, reversible.
       </p>
 
       <div class="dx-hero-synopsis">
@@ -50,7 +50,7 @@ const fanout = [
         <a class="dx-btn dx-btn--quiet" href={githubHref} rel="noopener" target="_blank">
           GitHub&nbsp;<span aria-hidden="true">↗</span>
         </a>
-        <span class="dx-hero-fine">Node 18+ · MIT · no install needed</span>
+        <span class="dx-hero-fine">Node 20+ · MIT · no install needed</span>
       </div>
     </header>
 

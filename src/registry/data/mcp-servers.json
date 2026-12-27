@@ -87,9 +87,8 @@
     {
       "id": "github",
       "name": "GitHub",
-      "description": "PRs, issues, repos, code search (official remote MCP, OAuth)",
+      "description": "PRs, issues, repos, code search (official remote MCP). Signs in with OAuth in VS Code only; other agents need a GitHub PAT header you add yourself",
       "category": "code-git",
-      "recommended": true,
       "registry": {
         "name": "io.github.github/github-mcp-server",
         "prefer": {
@@ -141,14 +140,14 @@
     {
       "id": "claude-code-mcp",
       "name": "Claude Code as MCP",
-      "description": "Use Claude Code as a sub-agent inside other editors",
+      "description": "Use Claude Code's tools (edit, bash, search) from another agent. Needs the `claude` CLI on PATH",
       "category": "code-git",
       "transport": {
         "type": "stdio",
-        "command": "npx",
+        "command": "claude",
         "args": [
-          "-y",
-          "@anthropic-ai/claude-code-mcp"
+          "mcp",
+          "serve"
         ]
       },
       "excludeAgents": [
@@ -212,9 +211,10 @@
       "description": "Search messages, channels, send notifications",
       "category": "productivity",
       "stale": true,
-      "staleReason": "Upstream @modelcontextprotocol/server-slack is archived; no official remote MCP yet. Kept working for now.",
+      "staleReason": "@modelcontextprotocol/server-slack is archived and deprecated on npm. Slack's official remote MCP (mcp.slack.com) needs a pre-registered OAuth app, which dxai cannot configure yet.",
       "requiresEnv": {
-        "SLACK_BOT_TOKEN": "Slack Bot OAuth Token"
+        "SLACK_BOT_TOKEN": "Slack Bot OAuth Token",
+        "SLACK_TEAM_ID": "Slack workspace ID (starts with T)"
       },
       "transport": {
         "type": "stdio",
@@ -280,16 +280,24 @@
       "name": "Neon Postgres",
       "description": "Serverless Postgres database",
       "category": "database",
-      "requiresEnv": {
-        "NEON_API_KEY": "Neon API Key"
+      "registry": {
+        "name": "com.neon/mcp",
+        "resolved": {
+          "version": "1.0.0",
+          "at": "2026-09-26T15:45:38.256Z",
+          "fields": [
+            "transport",
+            "requiresEnv",
+            "requiresInput",
+            "version",
+            "stale",
+            "staleReason"
+          ]
+        }
       },
       "transport": {
-        "type": "stdio",
-        "command": "npx",
-        "args": [
-          "-y",
-          "@neondatabase/mcp-server-neon"
-        ]
+        "type": "http",
+        "url": "https://mcp.neon.tech/mcp"
       }
     },
     {

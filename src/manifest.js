@@ -1,6 +1,7 @@
 import fs from 'fs-extra';
 import path from 'path';
 import os from 'os';
+import { createHash } from 'node:crypto';
 import { warnMsg } from './branding.js';
 import { writeJsonAtomic } from './fs-atomic.js';
 import { AGENT_ID_ALIASES } from './detect.js';
@@ -11,6 +12,33 @@ export const SYSTEM_MANIFEST_PATH = path.join(HOME, '.dxai', 'manifest.json');
 export const PROJECT_MANIFEST_PATH = path.join('.dxai', 'manifest.json');
 export const MANIFEST_VERSION = 1;
 
+function realPath(p) {
+  try { return fs.realpathSync(p); } catch { return path.resolve(p); }
+}
+
+// True when `dir` is the home directory. There, every project-level path is also
+// a global one (`./.cursor/mcp.json` is `~/.cursor/mcp.json`, and
+// `./.dxai/manifest.json` is the system manifest), so project setup and cleanup
+// would edit the user's global configs under the project's name. Callers refuse.
+export function isHomeDirectory(dir, home = HOME) {
+  return realPath(dir) === realPath(home);
+}
+
+export function assertProjectDirectory(dir = process.cwd()) {
+  if (isHomeDirectory(dir)) {
+    throw new Error(
+      'Project mode cannot run in your home directory: its project paths are your global configs. ' +
+      'cd into a project first (use `system` for global setup).'
+    );
+  }
+}
+
+// Content hash of a generated file, recorded at write time so cleanup can tell a
+// file dxai wrote and nobody touched from one the user has since edited.
+export function fileSha256(filePath) {
+  return createHash('sha256').update(fs.readFileSync(filePath)).digest('hex');
+}
+
 export function emptyManifest() {
   return {
     version: MANIFEST_VERSION,
@@ -20,7 +48,7 @@ export function emptyManifest() {
     mcp: {},     // { [agentId]: { [serverId]: { addedAt, configPath } } }
     skills: {},  // { [skillId]: { addedAt, path, dirs } } — path: base dir of the last install; dirs: every skill directory written (incl. mirrors)
     tools: {},   // { [toolId]: { addedAt } }
-    files: [],   // [{ relativePath, addedAt }]
+    files: [],   // [{ relativePath, addedAt, sha256 }] — sha256: content as dxai wrote it
   };
 }
 
@@ -101,23 +129,25 @@ function recordMcp(filePath, mcpResults, meta = {}) {
   });
 }
 
-// `skillResults.installed` holds skill IDs (which are also the on-disk
-// directory names), so manifest keys line up with what cleanup scans for.
-// Skills land in the *current project* (`.agents/skills`, mirrored to
-// `.claude/skills`), so one id can be installed in several places over time;
-// `dirs` accumulates every directory so cleanup can find all of them, while
-// `path` keeps the base dir of the latest install for older readers.
+// Skill ids are also the on-disk directory names, so manifest keys line up with
+// what cleanup looks for. Skills land in the *current project* (`.agents/skills`,
+// mirrored to `.claude/skills`), so one id can be installed in several places
+// over time; `dirs` accumulates every directory so cleanup can find all of them.
+// Only directories dxai itself created are recorded (`skillResults.dirs`): a
+// user's own `.claude/skills/<id>` that was already there must never become a
+// cleanup target just because a catalogue skill shares its name.
 function recordSkills(filePath, skillResults) {
-  if (!skillResults || skillResults.installed.length === 0) return;
+  const created = skillResults?.dirs || {};
+  const ids = Object.keys(created).filter((id) => created[id].length > 0);
+  if (ids.length === 0) return;
   updateManifest(filePath, (m) => {
     const now = new Date().toISOString();
-    const bases = [skillResults.directory, ...(skillResults.extraDirectories || [])].filter(Boolean);
-    for (const skillId of skillResults.installed) {
+    for (const skillId of ids) {
       const prev = m.skills[skillId] || {};
       const dirs = new Set(prev.dirs || []);
       if (prev.path) dirs.add(path.join(prev.path, skillId));
-      for (const base of bases) dirs.add(path.join(base, skillId));
-      m.skills[skillId] = { addedAt: prev.addedAt || now, updatedAt: now, path: skillResults.directory, dirs: [...dirs] };
+      for (const dir of created[skillId]) dirs.add(dir);
+      m.skills[skillId] = { addedAt: prev.addedAt || now, updatedAt: now, dirs: [...dirs] };
     }
   });
 }
@@ -181,16 +211,18 @@ export function unrecordProjectMcp(agentId, ids, cwd = process.cwd()) {
   return unrecordMcp(path.join(cwd, PROJECT_MANIFEST_PATH), agentId, ids);
 }
 
+// Record files dxai just wrote, with their content hash. A file written again
+// (it was deleted and regenerated) gets its hash refreshed.
 export function recordProjectFiles(filePaths, cwd = process.cwd()) {
   if (!filePaths || filePaths.length === 0) return;
   const filePath = path.join(cwd, PROJECT_MANIFEST_PATH);
   updateManifest(filePath, (m) => {
     const now = new Date().toISOString();
-    const have = new Set(m.files.map((f) => f.relativePath));
     for (const rel of filePaths) {
-      if (!have.has(rel)) {
-        m.files.push({ relativePath: rel, addedAt: now });
-      }
+      const sha256 = fileSha256(path.join(cwd, rel));
+      const existing = m.files.find((f) => f.relativePath === rel);
+      if (existing) existing.sha256 = sha256;
+      else m.files.push({ relativePath: rel, addedAt: now, sha256 });
     }
   });
 }

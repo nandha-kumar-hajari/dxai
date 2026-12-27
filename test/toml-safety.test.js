@@ -5,7 +5,7 @@ import path from 'path';
 import os from 'os';
 import { renderAgentConfig, tomlString, findAgent } from '../src/detect.js';
 import { isSafeId, validateTransport, validateRegistryPayload, isCleanConfigString } from '../src/registry/validate.js';
-import { removeTomlMcpServers, scanTomlMcpConfig, removeJsonMcpServers, scanProjectFiles } from '../src/config-remover.js';
+import { removeTomlMcpServers, scanTomlMcpConfig, removeJsonMcpServers } from '../src/config-remover.js';
 import { writeFileAtomic } from '../src/fs-atomic.js';
 
 let tmp;
@@ -69,7 +69,9 @@ test('validateRegistryPayload vets explicit per-agent config blocks too', () => 
 test('removeTomlMcpServers removes a section preceded by blank lines (the writer layout)', () => {
   const p = path.join(tmp, 'config.toml');
   fs.writeFileSync(p, '\n\n[mcp_servers.github]\nurl = "https://a"\n\n[mcp_servers.playwright]\ncommand = "npx"\nargs = ["-y", "@playwright/mcp"]\n\n[mcp_servers.context7]\nurl = "https://c"\n');
-  assert.deepEqual(removeTomlMcpServers(p, ['playwright']), { removed: 1 });
+  const r = removeTomlMcpServers(p, ['playwright']);
+  assert.equal(r.removed, 1);
+  assert.match(fs.readFileSync(r.backup, 'utf8'), /@playwright/); // snapshotted first
   const after = fs.readFileSync(p, 'utf8');
   assert.deepEqual(scanTomlMcpConfig(p, ['github', 'playwright', 'context7']), ['github', 'context7']);
   assert.doesNotMatch(after, /@playwright/);
@@ -98,7 +100,10 @@ test('removeTomlMcpServers reports 0 and leaves the file untouched when nothing 
 test('removeIfEmpty deletes a project file that has nothing left in it', () => {
   const j = path.join(tmp, '.mcp.json');
   fs.writeJsonSync(j, { mcpServers: { memory: {} } });
-  assert.deepEqual(removeJsonMcpServers(j, 'mcpServers', ['memory'], { removeIfEmpty: true }), { removed: 1, deletedFile: true });
+  const r = removeJsonMcpServers(j, 'mcpServers', ['memory'], { removeIfEmpty: true });
+  assert.equal(r.removed, 1);
+  assert.equal(r.deletedFile, true);
+  assert.ok(fs.readJsonSync(r.backup).mcpServers.memory, 'snapshotted before the delete, so rollback can restore it');
   assert.equal(fs.existsSync(j), false);
 
   const keep = path.join(tmp, 'settings.json');
@@ -120,14 +125,6 @@ test('writeFileAtomic keeps an existing 0600 mode when the caller passes none', 
   const q = path.join(tmp, 'fresh.json');
   writeFileAtomic(q, '{}');
   assert.ok(fs.existsSync(q)); // no mode given, no existing file: default umask
-});
-
-test('scanProjectFiles finds generated Cursor command skills but not other skills', () => {
-  fs.outputFileSync(path.join(tmp, '.cursor', 'skills', 'pr', 'SKILL.md'), '---\nname: pr\n---\n');
-  fs.outputFileSync(path.join(tmp, '.cursor', 'skills', 'my-own-skill', 'SKILL.md'), '# mine');
-  const rel = scanProjectFiles(tmp).map((f) => f.relativePath);
-  assert.ok(rel.includes(path.join('.cursor', 'skills', 'pr', 'SKILL.md')));
-  assert.ok(!rel.some((r) => r.includes('my-own-skill')));
 });
 
 test('a required-input default cannot inject a TOML table through placeholder substitution', async () => {

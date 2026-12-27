@@ -13,7 +13,7 @@ Profiles are reusable presets — handy for onboarding teammates with one comman
   "agents": ["cursor", "claude-code"],
   "mcp": ["github", "playwright", "context7"],
   "skills": ["frontend-design"],
-  "features": ["cursor-rules", "agents-md", "editorconfig"],
+  "features": ["agents-md", "agent-instructions", "editorconfig"],
   "stack": ["react", "node"],
   "mcpInputs": {
     "filesystem": { "allowedPath": "~/Code" }
@@ -44,7 +44,7 @@ CLI flags **always beat** profile values. The profile only fills in keys that we
 npx dxai-cli save-profile me \
   --agents cursor,claude-code \
   --mcp github,playwright \
-  --features cursor-rules,agents-md,editorconfig
+  --features agents-md,agent-instructions,editorconfig
 
 # Apply that profile in any project.
 cd ~/some-project
@@ -53,7 +53,7 @@ npx dxai-cli apply me
 # Save a project-local profile (commit ./.dxai/profile.json).
 npx dxai-cli save-profile --here \
   --stack react,node \
-  --features cursor-rules,agents-md \
+  --features agents-md,cursor-commands \
   --mcp playwright
 
 # A teammate clones the repo and runs:

@@ -95,26 +95,25 @@ function usablePackages(packages, warnings, unsupported) {
 
 // Positional/named package arguments → argv tokens plus the inputs a user must
 // supply. A required argument becomes a `{key}` placeholder that config-writer
-// substitutes at write time (the same mechanism `filesystem` uses).
+// substitutes at write time (the same mechanism `filesystem` uses). The
+// registry's `isSecret` is carried over as `secret`, so a key passed as an
+// argument is never written into a project file.
 function packageArgv(args, requiresInput) {
   const argv = [];
+  const input = (a, key) => {
+    const placeholder = `{${key}}`;
+    requiresInput[key] = { prompt: a.description || key, default: a.default, placeholder, ...(a.isSecret === true ? { secret: true } : {}) };
+    return placeholder;
+  };
   for (const a of args || []) {
     if (!a || typeof a !== 'object') continue;
     const key = a.valueHint || (a.name || '').replace(/^-+/, '');
     if (a.type === 'positional') {
       if (a.value && !/\{[^}]+\}/.test(a.value)) argv.push(a.value);
-      else if (a.isRequired && key) {
-        const placeholder = `{${key}}`;
-        requiresInput[key] = { prompt: a.description || key, default: a.default, placeholder };
-        argv.push(placeholder);
-      }
+      else if (a.isRequired && key) argv.push(input(a, key));
     } else if (a.type === 'named' && a.name) {
       if (a.value && !/\{[^}]+\}/.test(a.value)) argv.push(a.name, a.value);
-      else if (a.isRequired && key) {
-        const placeholder = `{${key}}`;
-        requiresInput[key] = { prompt: a.description || key, default: a.default, placeholder };
-        argv.push(a.name, placeholder);
-      }
+      else if (a.isRequired && key) argv.push(a.name, input(a, key));
     }
   }
   return argv;

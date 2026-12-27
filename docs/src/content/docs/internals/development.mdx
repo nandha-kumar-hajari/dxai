@@ -20,7 +20,7 @@ npm run smoke     # quick --version + --help sanity check
 node bin/cli.js   # run the CLI from source
 ```
 
-There is no build step — the CLI runs straight from `src/` as ES modules on Node 18+.
+There is no build step — the CLI runs straight from `src/` as ES modules on Node 20+.
 
 ## Day-to-day loop
 
@@ -79,8 +79,8 @@ Two guardrails watch the catalog so you don't have to:
 
 | Workflow | What it runs |
 |---|---|
-| `ci.yml` — test matrix | `node --check` on every source file, `npm test`, smoke run — on **Ubuntu / macOS / Windows × Node 18 / 20 / 22** |
-| `ci.yml` — lint | `npm run lint` on Node 22 (ESLint 10 doesn't support Node 18) |
+| `ci.yml` — test matrix | `node --check` on every source file, `npm test`, smoke run — on **Ubuntu / macOS / Windows × Node 20 / 22 / 24** |
+| `ci.yml` — lint | `npm run lint` on Node 22 |
 | `ci.yml` — docs-check | `npm run docs:check` drift gate |
 | `docs.yml` | Builds and deploys the docs site to GitHub Pages |
 | `catalog-health.yml` | Registry schema validation on PRs; weekly pin/URL drift check that files an issue |
