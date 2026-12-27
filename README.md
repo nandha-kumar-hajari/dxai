@@ -14,11 +14,9 @@ dxai claude
 
 It is one small program for macOS, Linux and Windows. It needs no account and sends no usage data.
 
-> **Status:** version 2 has no published release yet. To try it, [build it from source](#build-from-source). The older npm version, `dxai-cli` 1.x, is retired; its pages are still at <https://dxai.dev>, next to the ones for version 2.
+> Coming from the npm version, `dxai-cli` 1.x? It is retired. [Bring your choices over](https://dxai.dev/start/from-1x/).
 
 ## Install
-
-These work once 2.0.0 is released:
 
 ```bash
 # macOS and Linux
