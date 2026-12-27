@@ -209,7 +209,8 @@ test('e2e remove: Codex sections written by dxai are actually removed from confi
   const after = fs.readFileSync(toml, 'utf8');
   assert.doesNotMatch(after, /\[mcp_servers\.playwright\]/);
   assert.match(after, /\[mcp_servers\.github\]/);
-  assert.equal(fs.statSync(toml).mode & 0o777, 0o600); // secret-capable file keeps its mode
+  // Secret-capable file keeps its mode (Windows has no POSIX modes to check).
+  if (process.platform !== 'win32') assert.equal(fs.statSync(toml).mode & 0o777, 0o600);
   const status = runCli(['status', '--json']);
   assert.equal(JSON.parse(status.stdout).clean, true);
 });

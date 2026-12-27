@@ -29,6 +29,6 @@ test('recordSkills records nothing for a skill whose directories all pre-existed
 });
 
 test('manifestSkillDirs understands the legacy { path } shape', () => {
-  assert.deepEqual(manifestSkillDirs({ path: '/p/.agents/skills' }, 'docx'), ['/p/.agents/skills/docx']);
+  assert.deepEqual(manifestSkillDirs({ path: '/p/.agents/skills' }, 'docx'), [path.join('/p/.agents/skills', 'docx')]);
   assert.deepEqual(manifestSkillDirs(undefined, 'docx'), []);
 });
