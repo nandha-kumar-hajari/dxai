@@ -87,9 +87,12 @@ Two guardrails watch the catalog so you don't have to:
 
 ## Releasing
 
-1. Ensure `main` is green (tests, lint, docs-check).
-2. Bump `package.json` per semver — only code-track changes require a release.
-3. `npm publish` (the `files` allowlist ships `bin/`, `src/`, README, LICENSE — the docs site and tests stay out of the tarball).
-4. Tag the release: `git tag vX.Y.Z && git push --tags`.
+Merging to `main` does not update npm: users keep running the last published version until these steps are done.
+
+1. Bump the version per semver on a branch with `npm version <x.y.z> --no-git-tag-version` (updates `package.json` and the lockfile; npm rejects a version it has already published).
+2. Test the package itself, not the checkout: `npm pack`, install the tarball into a temp folder, and run the commands with `HOME` pointed at another temp folder. Check the files on disk, not the messages.
+3. Merge, and wait for `main` to go green (tests, lint, docs-check).
+4. From an up-to-date `main`, run `npm publish`. `prepublishOnly` reruns lint, tests and docs-check; the `files` allowlist ships `bin/`, `src/`, README and LICENSE.
+5. Confirm with `npm view dxai-cli version gitHead`, then tag that commit: `git tag vX.Y.Z && git push --tags`.
 
 Catalog-only changes skip all of this — just merge to `main`.
