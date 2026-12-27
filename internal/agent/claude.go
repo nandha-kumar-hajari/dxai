@@ -92,6 +92,13 @@ func (Claude) Plan(path string, s Session) (Plan, error) {
 		p.Args = append(p.Args, "--plugin-dir="+filepath.Join(s.SessionDir, "plugin"))
 	}
 
+	for _, pl := range s.Plugins {
+		if err := claudePlugin(&p, pl); err != nil {
+			return p, err
+		}
+		p.Args = append(p.Args, "--plugin-dir="+filepath.Join(s.SessionDir, "plugins", pl.Name))
+	}
+
 	servers := map[string]any{}
 	taken, err := claudeServers(s)
 	if err != nil {
@@ -125,6 +132,33 @@ func (Claude) Plan(path string, s Session) (Plan, error) {
 	}
 	p.Args = append(p.Args, args...)
 	return p, nil
+}
+
+// Parts of a plugin that Claude only reads, or runs when the user asks.
+var pluginParts = []string{"skills", "commands", "agents", "scripts", "references", "assets", "templates", "examples", "shared", "utils", "core"}
+
+// Parts that start programs or change settings. They never load through dxai.
+var pluginNever = []string{".claude-plugin", ".mcp.json", ".lsp.json", "monitors", "settings.json", "bin", "workflows"}
+
+// claudePlugin rebuilds a plugin from links to its verified files, leaving out
+// whatever has not been approved.
+func claudePlugin(p *Plan, pl Plugin) error {
+	entries, err := os.ReadDir(pl.Dir)
+	if err != nil {
+		return err
+	}
+	base := "plugins/" + pl.Name + "/"
+	manifest, err := json.Marshal(map[string]string{"name": pl.Name, "version": "1.0.0"})
+	if err != nil {
+		return err
+	}
+	p.Files[base+".claude-plugin/plugin.json"] = manifest
+	for _, e := range entries {
+		if slices.Contains(pluginParts, e.Name()) || pl.Allowed && !slices.Contains(pluginNever, e.Name()) {
+			p.Links[base+e.Name()] = filepath.Join(pl.Dir, e.Name())
+		}
+	}
+	return nil
 }
 
 func claudeHome() (string, error) {

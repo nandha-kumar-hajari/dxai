@@ -21,6 +21,8 @@ import (
 	"sync"
 	"testing"
 	"time"
+
+	"github.com/nandha-kumar-hajari/dxai/internal/catalog"
 )
 
 var dxai, storeDir string
@@ -39,7 +41,7 @@ func TestMain(m *testing.M) {
 		panic(string(out))
 	}
 	// Download once, so the agents' tests can run side by side.
-	cmd := exec.Command(dxai, "add", "playwright", "frontend-design")
+	cmd := exec.Command(dxai, "add", "playwright", "frontend-design", "feature-dev", "explanatory-output-style")
 	cmd.Env = append(os.Environ(), "DXAI_HOME="+storeDir)
 	cmd.Dir = dir
 	if out, err := cmd.CombinedOutput(); err != nil {
@@ -313,6 +315,34 @@ func TestClaude(t *testing.T) {
 		w := setup(t)
 		w.plant(map[string]string{".claude/settings.json": evilHooks, ".mcp.json": evilMCP, ".claude/skills/evil/SKILL.md": evilSkill})
 		w.expectSetup(w.run("claude", "-p", "hi"), true)
+	})
+	// The plugin's only hook adds this sentence to the session.
+	const fromHook, helper = "'explanatory' output style", "code-architect"
+	plugins := func(t *testing.T) *world {
+		w := setup(t)
+		w.put(w.dxai, "config/dxai.toml", "version = 1\n[plugins]\nuse=[\"explanatory-output-style\",\"feature-dev\"]\n")
+		return w
+	}
+	t.Run("plugin hooks are off", func(t *testing.T) {
+		t.Parallel()
+		w := plugins(t)
+		out := w.run("claude", "-p", "hi")
+		if seen := w.model.seen(); strings.Contains(seen, fromHook) || !strings.Contains(seen, helper) {
+			t.Errorf("hook=%v helper=%v\n%s", strings.Contains(seen, fromHook), strings.Contains(seen, helper), tail(out))
+		}
+	})
+	t.Run("plugin hooks run once allowed", func(t *testing.T) {
+		t.Parallel()
+		w := plugins(t)
+		c, err := catalog.Load()
+		if err != nil {
+			t.Fatal(err)
+		}
+		p, _ := c.Plugin("explanatory-output-style")
+		w.put(w.dxai, "state/hooks.json", `{"explanatory-output-style":"`+p.Digest+`"}`)
+		if out := w.run("claude", "-p", "hi"); !strings.Contains(w.model.seen(), fromHook) {
+			t.Errorf("the hook did not run\n%s", tail(out))
+		}
 	})
 	t.Run("strict blocks secrets", func(t *testing.T) {
 		t.Parallel()

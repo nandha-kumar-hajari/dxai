@@ -38,6 +38,7 @@ type AgentOptions struct {
 type File struct {
 	Version int                     `toml:"version"`
 	Skills  List                    `toml:"skills,omitempty"`
+	Plugins List                    `toml:"plugins,omitempty"`
 	Servers List                    `toml:"servers,omitempty"`
 	Safety  Safety                  `toml:"safety,omitempty"`
 	Agents  map[string]AgentOptions `toml:"agents,omitempty"`
@@ -65,11 +66,14 @@ type Item struct {
 
 // Setup is the merged result.
 type Setup struct {
-	Skills     []Item
-	Servers    []Item
-	Safety     string
-	SafetyFrom string
-	Agents     map[string]AgentOptions
+	Skills  []Item
+	Plugins []Item
+	Servers []Item
+	// ServersRemoved are names a layer took out, so a plugin cannot bring them back.
+	ServersRemoved []string
+	Safety         string
+	SafetyFrom     string
+	Agents         map[string]AgentOptions
 }
 
 var nameRE = regexp.MustCompile(`^[a-z0-9][a-z0-9._-]{0,63}$`)
@@ -103,7 +107,7 @@ func Parse(data []byte, path string) (File, error) {
 	if f.Safety.Level != "" && !slices.Contains(safetyLevels, f.Safety.Level) {
 		return File{}, fmt.Errorf("%s: safety level %q is not one of %s", path, f.Safety.Level, strings.Join(safetyLevels, ", "))
 	}
-	for _, list := range [][]string{f.Skills.Use, f.Skills.Remove, f.Servers.Use, f.Servers.Remove} {
+	for _, list := range [][]string{f.Skills.Use, f.Skills.Remove, f.Plugins.Use, f.Plugins.Remove, f.Servers.Use, f.Servers.Remove} {
 		for _, name := range list {
 			if !ValidName(name) {
 				return File{}, fmt.Errorf("%s: %q is not a valid name", path, name)
@@ -147,7 +151,11 @@ func Merge(layers []Layer) Setup {
 	out := Setup{Safety: "standard", SafetyFrom: "dxai defaults", Agents: map[string]AgentOptions{}}
 	for _, l := range layers {
 		out.Skills = mergeList(out.Skills, l.File.Skills, l.Name)
+		out.Plugins = mergeList(out.Plugins, l.File.Plugins, l.Name)
 		out.Servers = mergeList(out.Servers, l.File.Servers, l.Name)
+		out.ServersRemoved = slices.DeleteFunc(append(out.ServersRemoved, l.File.Servers.Remove...), func(n string) bool {
+			return slices.Contains(l.File.Servers.Use, n)
+		})
 		if lvl := l.File.Safety.Level; lvl != "" {
 			looser := slices.Index(safetyLevels, lvl) < slices.Index(safetyLevels, out.Safety)
 			if !(l.FromProject && looser) {

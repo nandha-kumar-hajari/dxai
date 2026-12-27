@@ -36,6 +36,7 @@ type app struct {
 	catalog     *catalog.Catalog
 	store       *store.Store
 	trust       trust.Store
+	hooks       trust.Hooks
 	agents      []agent.Agent
 	replace     func(path string, args, env []string) (int, error)
 }
@@ -75,6 +76,7 @@ func newApp() (*app, error) {
 		interactive: os.Getenv("CI") == "" && term.IsTerminal(int(os.Stdin.Fd())) && term.IsTerminal(int(os.Stderr.Fd())),
 		dirs:        d, dir: dir, root: trust.ProjectRoot(dir), self: self,
 		catalog: c, store: store.New(d.Data), trust: trust.Store{Path: filepath.Join(d.State, "trust.json")},
+		hooks:  trust.Hooks{Path: filepath.Join(d.State, "hooks.json")},
 		agents: agent.All(), replace: proc.Replace,
 	}, nil
 }
@@ -84,19 +86,20 @@ Your agent's own settings files are never changed.
 
 Start an agent
   dxai claude [anything you would pass to claude]
-  dxai codex  [anything you would pass to codex]
+  dxai codex, copilot, gemini, grok or opencode work the same way
     --explain        show what would be started, and start nothing
     --plain          start the agent without dxai's Setup
 
 Your Setup
   dxai status        what is in your Setup here, and why
-  dxai search WORDS  find skills and servers from verified publishers
-  dxai add NAME      add a skill or server          (--project: for this project)
+  dxai search WORDS  find skills, plugins and servers from verified publishers
+  dxai add NAME      add a skill, plugin or server  (--project: for this project)
   dxai remove NAME   take one out                   (--project: for this project)
   dxai update        download anything missing, and replace damaged copies
 
 Safety
   dxai audit         list everything your agents can load, and what to fix first
+  dxai allow PLUGIN  let a plugin run its hooks    (--stop: turn them off again)
   dxai trust         review what this project adds  (--forget: stop trusting it)
 
   dxai version
@@ -142,6 +145,8 @@ func (a *app) run(args []string) int {
 		return a.change(rest, true)
 	case "remove", "rm":
 		return a.change(rest, false)
+	case "allow":
+		return a.allow(rest)
 	case "trust":
 		return a.trustCommand(rest)
 	case "statusline":

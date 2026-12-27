@@ -51,9 +51,9 @@ func TestEditKeepsCommentsAndOtherSettings(t *testing.T) {
 	if err := os.WriteFile(path, []byte(before), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	add := func(skills, servers *List) {
-		skills.Use = append(skills.Use[:0:0], "a", "b")
-		servers.Use = []string{"s"}
+	add := func(f *File) {
+		f.Skills.Use = []string{"a", "b"}
+		f.Servers.Use = []string{"s"}
 	}
 	if changed, err := Edit(path, add); err != nil || !changed {
 		t.Fatal(changed, err)
@@ -76,7 +76,7 @@ func TestEditRefusesWhatItCannotDoSafely(t *testing.T) {
 	path := filepath.Join(t.TempDir(), FileName)
 	before := "version = 1\nskills = { use = [\"a\"] }\n"
 	os.WriteFile(path, []byte(before), 0o600)
-	if _, err := Edit(path, func(s, _ *List) { s.Use = []string{"b"} }); err == nil {
+	if _, err := Edit(path, func(f *File) { f.Skills.Use = []string{"b"} }); err == nil {
 		t.Error("expected an error")
 	}
 	if raw, _ := os.ReadFile(path); string(raw) != before {

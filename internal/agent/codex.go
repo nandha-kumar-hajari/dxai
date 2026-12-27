@@ -48,6 +48,7 @@ type codexConfig struct {
 
 func (Codex) Plan(path string, s Session) (Plan, error) {
 	p := Plan{Path: path}
+	skillsOnly(&p, s, "Codex")
 	home, err := codexHome()
 	if err != nil {
 		return p, err

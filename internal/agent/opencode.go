@@ -33,6 +33,7 @@ type openCodeConfig struct {
 
 func (OpenCode) Plan(path string, s Session) (Plan, error) {
 	p := Plan{Path: path, Links: map[string]string{}, Args: s.UserArgs}
+	skillsOnly(&p, s, "OpenCode")
 	if len(s.Untrusted) > 0 {
 		for _, it := range s.Untrusted {
 			if strings.HasPrefix(it.Path, ".opencode") || strings.Contains(it.Path, "/.opencode") {

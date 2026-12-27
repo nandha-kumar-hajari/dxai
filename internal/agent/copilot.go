@@ -28,6 +28,7 @@ func (Copilot) Direct(args []string) bool {
 
 func (Copilot) Plan(path string, s Session) (Plan, error) {
 	p := Plan{Path: path, Files: map[string][]byte{}, Links: map[string]string{}}
+	skillsOnly(&p, s, "Copilot")
 	home, err := homeOr("COPILOT_HOME", ".copilot")
 	if err != nil {
 		return p, err

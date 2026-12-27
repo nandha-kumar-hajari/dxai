@@ -29,6 +29,7 @@ func (Grok) Direct(args []string) bool {
 
 func (Grok) Plan(path string, s Session) (Plan, error) {
 	p := Plan{Path: path, Files: map[string][]byte{}}
+	skillsOnly(&p, s, "Grok")
 	home, err := homeOr("GROK_HOME", ".grok")
 	if err != nil {
 		return p, err

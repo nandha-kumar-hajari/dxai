@@ -14,9 +14,9 @@ import (
 	"github.com/nandha-kumar-hajari/dxai/internal/fsx"
 )
 
-// Edit changes the skill and server lists of one dxai.toml, creating it when
+// Edit changes the skill, plugin and server lists of one dxai.toml, creating it when
 // needed. Comments and everything else in the file stay as they are.
-func Edit(path string, change func(skills, servers *List)) (changed bool, err error) {
+func Edit(path string, change func(f *File)) (changed bool, err error) {
 	raw, err := os.ReadFile(path)
 	mode := os.FileMode(0o644)
 	if errors.Is(err, fs.ErrNotExist) {
@@ -31,9 +31,9 @@ func Edit(path string, change func(skills, servers *List)) (changed bool, err er
 		return false, err
 	}
 	want := before
-	want.Skills, want.Servers = copyList(before.Skills), copyList(before.Servers)
-	change(&want.Skills, &want.Servers)
-	if sameList(want.Skills, before.Skills) && sameList(want.Servers, before.Servers) {
+	want.Skills, want.Plugins, want.Servers = copyList(before.Skills), copyList(before.Plugins), copyList(before.Servers)
+	change(&want)
+	if sameFile(want, before) {
 		return false, nil
 	}
 	text := string(raw)
@@ -43,6 +43,8 @@ func Edit(path string, change func(skills, servers *List)) (changed bool, err er
 	}{
 		{"skills", "use", before.Skills.Use, want.Skills.Use},
 		{"skills", "remove", before.Skills.Remove, want.Skills.Remove},
+		{"plugins", "use", before.Plugins.Use, want.Plugins.Use},
+		{"plugins", "remove", before.Plugins.Remove, want.Plugins.Remove},
 		{"servers", "use", before.Servers.Use, want.Servers.Use},
 		{"servers", "remove", before.Servers.Remove, want.Servers.Remove},
 	} {
@@ -63,7 +65,7 @@ func copyList(l List) List { return List{Use: slices.Clone(l.Use), Remove: slice
 func sameList(a, b List) bool { return slices.Equal(a.Use, b.Use) && slices.Equal(a.Remove, b.Remove) }
 
 func sameFile(a, b File) bool {
-	return a.Version == b.Version && sameList(a.Skills, b.Skills) && sameList(a.Servers, b.Servers) &&
+	return a.Version == b.Version && sameList(a.Skills, b.Skills) && sameList(a.Plugins, b.Plugins) && sameList(a.Servers, b.Servers) &&
 		a.Safety == b.Safety && reflect.DeepEqual(a.Agents, b.Agents)
 }
 

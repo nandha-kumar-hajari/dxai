@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/nandha-kumar-hajari/dxai/internal/setup"
@@ -24,10 +25,20 @@ type Server struct {
 	Args    []string
 }
 
+// Plugin is a verified plugin folder.
+type Plugin struct {
+	Name    string
+	Dir     string
+	Skills  []Skill
+	Hooks   bool // the plugin has hooks
+	Allowed bool // the user approved those exact hooks
+}
+
 // Session is everything a launch needs.
 type Session struct {
 	Dir        string // the folder the user is in
 	Skills     []Skill
+	Plugins    []Plugin
 	Servers    []Server
 	Safety     string
 	Options    setup.AgentOptions
@@ -104,8 +115,26 @@ func linkSkills(p *Plan, skills []Skill) {
 	}
 }
 
-// allSkills returns every skill for agents that take them one by one.
-func allSkills(s Session) []Skill { return s.Skills }
+// allSkills returns every skill, for agents that take them one by one.
+func allSkills(s Session) []Skill {
+	out := slices.Clone(s.Skills)
+	for _, pl := range s.Plugins {
+		for _, sk := range pl.Skills {
+			if slices.ContainsFunc(out, func(o Skill) bool { return o.Name == sk.Name }) {
+				sk.Name = pl.Name + "-" + sk.Name
+			}
+			out = append(out, sk)
+		}
+	}
+	return out
+}
+
+// skillsOnly says what an agent does not take from plugins.
+func skillsOnly(p *Plan, s Session, agent string) {
+	for _, pl := range s.Plugins {
+		p.Limits = append(p.Limits, "Plugin "+pl.Name+": "+agent+" gets its skills and hosted servers. Its commands, helper agents and hooks work in Claude Code only")
+	}
+}
 
 func isSkills(i trust.Item) bool {
 	return strings.HasSuffix(i.Path, "/skills") || i.Path == ".agents" || strings.HasSuffix(i.Path, "/.agents")

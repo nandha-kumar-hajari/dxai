@@ -57,7 +57,7 @@ func newTrial(t *testing.T, answer string) trial {
 		store: &store.Store{Root: home + "/d", Fetch: func(context.Context, string, string) (io.ReadCloser, error) {
 			return nil, errors.New("offline")
 		}},
-		trust: trust.Store{Path: home + "/s/trust.json"}, agents: []agent.Agent{fake{got: x.got}},
+		trust: trust.Store{Path: home + "/s/trust.json"}, hooks: trust.Hooks{Path: home + "/s/hooks.json"}, agents: []agent.Agent{fake{got: x.got}},
 		replace: func(_ string, args, _ []string) (int, error) { *x.started = args; return 7, nil },
 	}
 	return x
@@ -98,7 +98,7 @@ func TestOfflineStillStartsAndSaysWhatIsMissing(t *testing.T) {
 	x := newTrial(t, "")
 	x.put(t, "package.json", `{"dependencies":{"react":"19"}}`)
 	x.run([]string{"fake"})
-	if len(x.got.Skills) != 0 || !strings.Contains(x.err.String(), `skill "frontend-design": offline`) {
+	if len(x.got.Skills) != 0 || !strings.Contains(x.err.String(), `"frontend-design": offline`) {
 		t.Errorf("skills %v, said: %s", x.got.Skills, x.err)
 	}
 	if !slices.Equal(*x.started, []string{"SETUP"}) {
@@ -182,5 +182,36 @@ func TestAddAndRemove(t *testing.T) {
 	x.put(t, "dxai.toml", projectSetup)
 	if code := x.run([]string{"add", "--project", "github"}); code == 0 {
 		t.Error("approved a file nobody reviewed")
+	}
+}
+
+func TestSharedNameAddsSkillAndServer(t *testing.T) {
+	x := newTrial(t, "")
+	x.run([]string{"add", "neon"})
+	s, err := x.merged(true)
+	if err != nil || len(s.Skills) != 1 || len(s.Servers) != 2 {
+		t.Errorf("%+v %v", s, err)
+	}
+	x.run([]string{"remove", "neon"})
+	if s, _ = x.merged(true); len(s.Skills) != 0 || len(s.Servers) != 1 {
+		t.Errorf("%+v", s)
+	}
+}
+
+func TestHooksNeedApprovalForEachVersion(t *testing.T) {
+	x := newTrial(t, "y\n")
+	p, _ := x.catalog.Plugin("hookify")
+	ok := func(digest string) bool { ok, _ := x.hooks.Allowed(p.ID, digest); return ok }
+	if ok(p.Digest) {
+		t.Error("on before anyone was asked")
+	}
+	if code := x.run([]string{"allow", "hookify"}); code != 0 || !ok(p.Digest) || ok("another version") {
+		t.Errorf("code %d: %s", code, x.err)
+	}
+	if x.run([]string{"allow", "hookify", "--stop"}); ok(p.Digest) {
+		t.Error("still on")
+	}
+	if x.interactive = false; x.run([]string{"allow", "hookify"}) == 0 {
+		t.Error("approved without a person")
 	}
 }

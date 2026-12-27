@@ -23,6 +23,17 @@ func (a *app) printSetup(s setup.Setup) {
 		sk, _ := a.catalog.Skill(it.Name)
 		fmt.Fprintf(a.out, "  skill   %-22s %-12s from %s\n", it.Name, a.catalog.PublisherName(sk.Publisher), it.From)
 	}
+	for _, it := range s.Plugins {
+		p, _ := a.catalog.Plugin(it.Name)
+		fmt.Fprintf(a.out, "  plugin  %-22s %-12s from %s\n", it.Name, a.catalog.PublisherName(p.Publisher), it.From)
+		if len(p.Hooks) > 0 {
+			state := "off. See them with: dxai allow " + p.ID
+			if ok, _ := a.hooks.Allowed(p.ID, p.Digest); ok {
+				state = "on"
+			}
+			fmt.Fprintf(a.out, "          hooks are %s\n", state)
+		}
+	}
 	for _, it := range s.Servers {
 		srv, _ := a.catalog.Server(it.Name)
 		fmt.Fprintf(a.out, "  server  %-22s %-12s from %s\n", it.Name, a.catalog.PublisherName(srv.Publisher), it.From)
@@ -64,9 +75,9 @@ func (a *app) status() int {
 		}
 	}
 	code := 0
-	for _, it := range s.Skills {
-		if sk, ok := a.catalog.Skill(it.Name); !ok {
-			code = a.fail("the skill %q is not in the catalogue", it.Name)
+	for _, it := range slices.Concat(s.Skills, s.Plugins) {
+		if sk, ok := a.folder(it.Name); !ok {
+			code = a.fail("%q is not in the catalogue", it.Name)
 		} else if _, err := a.store.VerifySkill(sk); err != nil && !store.Missing(err) {
 			code = a.fail("%v. Get a clean copy with: dxai update", err)
 		}
@@ -86,6 +97,14 @@ func (a *app) status() int {
 	return code
 }
 
+// folder finds the stored folder behind a skill or plugin name.
+func (a *app) folder(name string) (catalog.Skill, bool) {
+	if p, ok := a.catalog.Plugin(name); ok {
+		return p.Skill, true
+	}
+	return a.catalog.Skill(name)
+}
+
 // update downloads whatever is missing or damaged. The versions themselves
 // come from the catalogue built into this copy of dxai.
 func (a *app) update() int {
@@ -99,8 +118,8 @@ func (a *app) update() int {
 	}
 	var skills []catalog.Skill
 	var servers []catalog.Server
-	for _, it := range s.Skills {
-		if sk, ok := a.catalog.Skill(it.Name); ok {
+	for _, it := range slices.Concat(s.Skills, s.Plugins) {
+		if sk, ok := a.folder(it.Name); ok {
 			if _, err := a.store.VerifySkill(sk); err != nil {
 				skills = append(skills, sk)
 			}
@@ -175,31 +194,47 @@ func (a *app) change(args []string, add bool) int {
 		return a.fail("%v", err)
 	}
 
-	isServer := map[string]bool{}
+	// A publisher's skill and server often share a name, such as "neon". They
+	// belong together, so both are added or removed.
+	type target struct {
+		name string
+		from string // the layer that chose it, when removing
+		list func(f *setup.File) *setup.List
+	}
+	kinds := []struct {
+		known func(string) bool
+		items []setup.Item
+		list  func(f *setup.File) *setup.List
+	}{
+		{func(n string) bool { _, ok := a.catalog.Skill(n); return ok }, now.Skills, func(f *setup.File) *setup.List { return &f.Skills }},
+		{func(n string) bool { _, ok := a.catalog.Plugin(n); return ok }, now.Plugins, func(f *setup.File) *setup.List { return &f.Plugins }},
+		{func(n string) bool { _, ok := a.catalog.Server(n); return ok }, now.Servers, func(f *setup.File) *setup.List { return &f.Servers }},
+	}
+	var targets []target
 	for _, n := range names {
-		_, skill := a.catalog.Skill(n)
-		_, server := a.catalog.Server(n)
-		inUse := func(items []setup.Item) bool {
-			return slices.ContainsFunc(items, func(i setup.Item) bool { return i.Name == n })
+		before := len(targets)
+		for _, k := range kinds {
+			if add {
+				if k.known(n) {
+					targets = append(targets, target{n, "", k.list})
+				}
+				continue
+			}
+			for _, it := range k.items {
+				if it.Name == n {
+					targets = append(targets, target{n, it.From, k.list})
+				}
+			}
 		}
-		switch {
-		case !add && inUse(now.Servers):
-			isServer[n] = true
-		case !add && inUse(now.Skills):
-		case !add:
-			return a.fail("%q is not in your Setup", n)
-		case server:
-			isServer[n] = true
-		case !skill:
+		if len(targets) == before && add {
 			return a.fail("%q is not in the catalogue. Find names with: dxai search", n)
+		} else if len(targets) == before {
+			return a.fail("%q is not in your Setup", n)
 		}
 	}
-	changed, err := setup.Edit(path, func(skills, servers *setup.List) {
-		for _, n := range names {
-			list, items := skills, now.Skills
-			if isServer[n] {
-				list, items = servers, now.Servers
-			}
+	changed, err := setup.Edit(path, func(f *setup.File) {
+		for _, t := range targets {
+			n, list := t.name, t.list(f)
 			without := func(l []string) []string { return slices.DeleteFunc(l, func(s string) bool { return s == n }) }
 			if add {
 				list.Remove = without(list.Remove)
@@ -211,9 +246,7 @@ func (a *app) change(args []string, add bool) int {
 			mine := slices.Contains(list.Use, n)
 			list.Use = without(list.Use)
 			// Something a lower layer chose has to be taken out by name.
-			lower := slices.ContainsFunc(items, func(i setup.Item) bool { return i.Name == n && i.From == "dxai defaults" }) ||
-				!mine
-			if lower && !slices.Contains(list.Remove, n) {
+			if (!mine || t.from == "dxai defaults") && !slices.Contains(list.Remove, n) {
 				list.Remove = append(list.Remove, n)
 			}
 		}
@@ -246,7 +279,7 @@ func (a *app) change(args []string, add bool) int {
 		if err != nil {
 			return a.fail("%v", err)
 		}
-		for _, it := range append(after.Skills, after.Servers...) {
+		for _, it := range slices.Concat(after.Skills, after.Plugins, after.Servers) {
 			if slices.Contains(names, it.Name) {
 				return a.fail("%s is still in your Setup here, chosen by: %s", it.Name, it.From)
 			}
@@ -257,10 +290,57 @@ func (a *app) change(args []string, add bool) int {
 		if srv, ok := a.catalog.Server(n); ok && srv.URL != "" {
 			fmt.Fprintf(a.out, "%s is run by %s at %s. Your agent may ask you to sign in.\n", n, a.catalog.PublisherName(srv.Publisher), srv.URL)
 		}
+		if p, ok := a.catalog.Plugin(n); ok {
+			if len(p.Hooks) > 0 {
+				fmt.Fprintf(a.out, "%s has hooks, which run by themselves. They stay off until you say: dxai allow %s\n", n, n)
+			}
+			for _, part := range p.Skipped {
+				fmt.Fprintf(a.out, "Not loaded from %s: %s.\n", n, part)
+			}
+		}
 		if sk, ok := a.catalog.Skill(n); ok && len(sk.Scripts) > 0 {
 			fmt.Fprintf(a.out, "%s includes %d scripts your agent may ask to run.\n", n, len(sk.Scripts))
 		}
 	}
+	return 0
+}
+
+// allow turns a plugin's hooks on or off.
+func (a *app) allow(args []string) int {
+	stop := len(args) == 2 && args[1] == "--stop"
+	if len(args) != 1 && !stop {
+		return a.fail("name one plugin, such as: dxai allow hookify")
+	}
+	p, ok := a.catalog.Plugin(args[0])
+	if !ok {
+		return a.fail("%q is not a plugin in the catalogue", args[0])
+	}
+	if stop {
+		if err := a.hooks.Set(p.ID, ""); err != nil {
+			return a.fail("%v", err)
+		}
+		fmt.Fprintf(a.out, "The hooks of %s are off.\n", p.ID)
+		return 0
+	}
+	if len(p.Hooks) == 0 {
+		fmt.Fprintf(a.out, "%s has no hooks, so there is nothing to allow.\n", p.ID)
+		return 0
+	}
+	fmt.Fprintf(a.err, "\n%s, from %s, would run these by itself in Claude Code:\n\n", p.ID, a.catalog.PublisherName(p.Publisher))
+	for _, h := range p.Hooks {
+		fmt.Fprintf(a.err, "  %s\n", clean(h))
+	}
+	fmt.Fprintf(a.err, "\nIts code: https://github.com/%s/tree/%s/%s\n\n", p.Repo, p.Commit, p.Path)
+	if !a.interactive {
+		return a.fail("approving needs a person at a terminal")
+	}
+	if !a.confirm("Let it run these?") {
+		return 1
+	}
+	if err := a.hooks.Set(p.ID, p.Digest); err != nil {
+		return a.fail("%v", err)
+	}
+	fmt.Fprintln(a.out, "Allowed. You will be asked again if the plugin changes.")
 	return 0
 }
 

@@ -62,9 +62,9 @@ func (a *app) launch(ag agent.Agent, args []string) int {
 		a.say("%v. Starting without your skills and servers", err)
 		s = setup.Merge(nil)
 	}
-	skills, servers := a.prepare(s, !explain)
+	skills, plugins, servers := a.prepare(s, !explain)
 	session := agent.Session{
-		Dir: a.dir, Skills: skills, Servers: servers, Safety: s.Safety, Options: s.Agents[ag.ID()],
+		Dir: a.dir, Skills: skills, Plugins: plugins, Servers: servers, Safety: s.Safety, Options: s.Agents[ag.ID()],
 		Untrusted: untrusted, UserArgs: args, Self: a.self,
 	}
 	if explain {
@@ -203,27 +203,29 @@ func defaults(root string) setup.Layer {
 
 // prepare turns chosen names into verified copies, downloading what is
 // missing. Anything that fails is left out and named.
-func (a *app) prepare(s setup.Setup, download bool) ([]agent.Skill, []agent.Server) {
-	var wanted []catalog.Skill
-	var missing []catalog.Skill
-	for _, it := range s.Skills {
-		sk, ok := a.catalog.Skill(it.Name)
-		if !ok {
-			a.say("leaving out the skill %q (%s): it is not in the catalogue", it.Name, it.From)
-			continue
-		}
-		wanted = append(wanted, sk)
+func (a *app) prepare(s setup.Setup, download bool) ([]agent.Skill, []agent.Plugin, []agent.Server) {
+	unknown := func(kind string, it setup.Item) {
+		a.say("leaving out the %s %q (%s): it is not in the catalogue", kind, it.Name, it.From)
+	}
+	var folders, missing []catalog.Skill // a plugin is stored just like a skill
+	var plugins []catalog.Plugin
+	want := func(sk catalog.Skill) {
+		folders = append(folders, sk)
 		if _, err := a.store.VerifySkill(sk); store.Missing(err) {
 			missing = append(missing, sk)
 		}
 	}
-	var servers []catalog.Server
-	var missingServers []catalog.Server
-	for _, it := range s.Servers {
-		srv, ok := a.catalog.Server(it.Name)
-		if !ok {
-			a.say("leaving out the server %q (%s): it is not in the catalogue", it.Name, it.From)
-			continue
+	for _, it := range s.Skills {
+		if sk, ok := a.catalog.Skill(it.Name); ok {
+			want(sk)
+		} else {
+			unknown("skill", it)
+		}
+	}
+	var servers, missingServers []catalog.Server
+	add := func(srv catalog.Server) {
+		if slices.ContainsFunc(servers, func(o catalog.Server) bool { return o.ID == srv.ID || srv.URL != "" && o.URL == srv.URL }) {
+			return
 		}
 		servers = append(servers, srv)
 		if srv.NPM != nil {
@@ -232,22 +234,67 @@ func (a *app) prepare(s setup.Setup, download bool) ([]agent.Skill, []agent.Serv
 			}
 		}
 	}
+	for _, it := range s.Servers {
+		if srv, ok := a.catalog.Server(it.Name); ok {
+			add(srv)
+		} else {
+			unknown("server", it)
+		}
+	}
+	for _, it := range s.Plugins {
+		if p, ok := a.catalog.Plugin(it.Name); ok {
+			want(p.Skill)
+			plugins = append(plugins, p)
+			for _, srv := range p.Servers {
+				if !slices.ContainsFunc(s.ServersRemoved, func(n string) bool { return n == srv.ID }) {
+					add(srv)
+				}
+			}
+		} else {
+			unknown("plugin", it)
+		}
+	}
 	failed := map[string]error{}
 	if download {
 		failed = a.download(missing, missingServers)
 	}
 
-	var outSkills []agent.Skill
-	for _, sk := range wanted {
+	dirs := map[string]string{}
+	for _, sk := range folders {
 		dir, err := a.store.VerifySkill(sk)
 		if store.Missing(err) && !download {
 			dir, err = a.store.SkillDir(sk), nil
 		}
 		if err != nil {
-			a.leftOut("skill", sk.ID, err, failed["skill "+sk.ID])
+			a.leftOut("", sk.ID, err, failed["skill "+sk.ID])
 			continue
 		}
-		outSkills = append(outSkills, agent.Skill{Name: sk.ID, Description: sk.Description, Dir: dir})
+		dirs[sk.ID] = dir
+	}
+	var outSkills []agent.Skill
+	for _, sk := range folders {
+		if _, isPlugin := a.catalog.Plugin(sk.ID); dirs[sk.ID] != "" && !isPlugin {
+			outSkills = append(outSkills, agent.Skill{Name: sk.ID, Description: sk.Description, Dir: dirs[sk.ID]})
+		}
+	}
+	var outPlugins []agent.Plugin
+	for _, p := range plugins {
+		dir := dirs[p.ID]
+		if dir == "" {
+			continue
+		}
+		out := agent.Plugin{Name: p.ID, Dir: dir, Hooks: len(p.Hooks) > 0}
+		if out.Hooks {
+			allowed, err := a.hooks.Allowed(p.ID, p.Digest)
+			if err != nil {
+				a.say("%v. Leaving out all plugin hooks", err)
+			}
+			out.Allowed = allowed && err == nil
+		}
+		for _, name := range p.Skills {
+			out.Skills = append(out.Skills, agent.Skill{Name: name, Description: "From the plugin " + p.ID, Dir: filepath.Join(dir, "skills", name)})
+		}
+		outPlugins = append(outPlugins, out)
 	}
 	var outServers []agent.Server
 	for _, srv := range servers {
@@ -256,12 +303,12 @@ func (a *app) prepare(s setup.Setup, download bool) ([]agent.Skill, []agent.Serv
 			continue
 		}
 		if _, err := a.store.VerifyNPM(srv); err != nil && (download || !store.Missing(err)) {
-			a.leftOut("server", srv.ID, err, failed["server "+srv.ID])
+			a.leftOut("server ", srv.ID, err, failed["server "+srv.ID])
 			continue
 		}
 		outServers = append(outServers, agent.Server{Name: srv.ID, Command: a.self, Args: a.serverArgs(srv.ID)})
 	}
-	return outSkills, outServers
+	return outSkills, outPlugins, outServers
 }
 
 // serverArgs starts a local server through dxai. Agents may start servers
@@ -282,7 +329,7 @@ func (a *app) leftOut(kind, id string, err, downloadErr error) {
 	if errors.Is(err, store.ErrAltered) || errors.Is(err, fsx.ErrSpecialFile) {
 		hint = ". Get a clean copy with: dxai update"
 	}
-	a.say("leaving out the %s %q: %s%s", kind, id, strings.TrimPrefix(err.Error(), id+": "), hint)
+	a.say("leaving out %s%q: %s%s", kind, id, strings.TrimPrefix(err.Error(), id+": "), hint)
 }
 
 // download fetches items and returns what failed, keyed "skill x"/"server x".
