@@ -1,0 +1,285 @@
+---
+import { Image } from 'astro:assets';
+import '@fontsource-variable/archivo/wdth.css';
+import '@fontsource/ibm-plex-mono/400.css';
+import '@fontsource/ibm-plex-mono/500.css';
+import '../landing/landing.css';
+import logo from '../assets/dxai-logo.png';
+import Block from '../landing/Block.astro';
+import Terminal from '../landing/Terminal.astro';
+import { onLeft, onRight, onTop } from '../landing/iso';
+// The program's own catalogue, so the figures on this page are always the real ones.
+import catalog from '../../../internal/catalog/data/catalog.json';
+
+const github = 'https://github.com/nandha-kumar-hajari/dxai';
+const title = 'dxai: your coding agent, ready in one word';
+const description =
+  'Start Claude Code, Codex, Copilot, Gemini, Grok Build or OpenCode with skills, plugins and MCP servers from verified publishers, and with safety settings on.';
+
+// 1. What each agent can take for one session. See start/agents and start/safety.
+const agents = [
+  { cmd: 'claude', layers: 'servers skills plugins safety', say: 'Claude Code takes all of it: servers, skills, plugins and safety settings.' },
+  { cmd: 'codex', layers: 'servers skills safety', say: 'Codex takes your servers, your skills and the safety settings.' },
+  { cmd: 'copilot', layers: 'servers skills', say: 'Copilot CLI takes your servers and skills, and keeps its own safety rules.' },
+  { cmd: 'grok', layers: 'servers skills safety', say: 'Grok Build takes your servers, your skills and the safety settings.' },
+  { cmd: 'opencode', layers: 'servers skills safety', say: 'OpenCode takes your servers, your skills and the safety settings.' },
+  { cmd: 'gemini', layers: 'servers', say: 'Gemini CLI takes your servers. It cannot add skills for one session.' },
+];
+const layers = [
+  { id: 'servers', tone: 'blue' },
+  { id: 'skills', tone: 'cyan' },
+  { id: 'plugins', tone: 'ice' },
+  { id: 'safety', tone: 'deep' },
+];
+const SIDE = 4.6, BASE = 1.4, LAYER = 0.72;
+
+// 2. One tower for each publisher. The tallest stand at the back, so none hides another.
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
+const publishers = catalog.publishers
+  .map(({ id, name }) => {
+    const of = (list: { publisher: string }[]) => list.filter((i) => i.publisher === id).length;
+    const parts = [[of(catalog.skills), 'skill'], [of(catalog.plugins), 'plugin'], [of(catalog.servers), 'server']] as [number, string][];
+    return {
+      name,
+      count: parts.reduce((sum, [n]) => sum + n, 0),
+      what: parts.filter(([n]) => n).map(([n, word]) => plural(n, word)).join(', ').replace(/, ([^,]*)$/, ' and $1'),
+    };
+  })
+  .filter((p) => p.count)
+  .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+const across = Math.ceil(Math.sqrt(publishers.length));
+const plots = Array.from({ length: across * across }, (_, i) => ({ x: i % across, y: Math.floor(i / across) }))
+  .sort((a, b) => a.x + a.y - (b.x + b.y) || Math.abs(a.x - a.y) - Math.abs(b.x - b.y));
+const towers = publishers
+  .map((p, i) => ({ ...p, i, x: plots[i].x * 1.42, y: plots[i].y * 1.42, h: 0.22 + p.count * 0.052 }))
+  .sort((a, b) => a.x + a.y - (b.x + b.y));
+const first = publishers.findIndex((p) => p.name === 'Anthropic');
+
+// 3. An example setup, standing on the agent's own settings.
+const kit = [
+  { name: 'context7', x: 0.4, y: 0.4, tone: 'blue' },
+  { name: 'pdf', x: 2.9, y: 0.4, tone: 'cyan' },
+  { name: 'linear', x: 0.4, y: 2.9, tone: 'ice' },
+  { name: 'playwright', x: 2.9, y: 2.9, tone: 'blue' },
+];
+
+// 4. What tools/dev/demo-project puts in a repository.
+const carried = [
+  { name: 'start.sh', what: 'a command that runs by itself', y: 5.7, tone: 'cyan' },
+  { name: '.mcp.json', what: 'a server', y: 8, tone: 'blue' },
+  { name: 'skills', what: 'a skill', y: 10.3, tone: 'ice' },
+];
+
+// 5. An example computer. Three of the servers are the ones to fix.
+const found = [
+  { what: 'skills', n: 34, per: 6, x: 0, y: 0, tone: 'deep' },
+  { what: 'servers', n: 8, per: 4, x: 7.6, y: 0, tone: 'blue', odd: [1, 4, 7] },
+  { what: 'plugins', n: 6, per: 3, x: 7.6, y: 4.2, tone: 'cyan' },
+  { what: 'hooks', n: 5, per: 5, x: 0, y: 8.4, tone: 'ice' },
+];
+const pile = found
+  .flatMap((g) => Array.from({ length: g.n }, (_, i) => ({ x: g.x + (i % g.per), y: g.y + Math.floor(i / g.per), tone: g.tone, odd: !!g.odd?.includes(i) })))
+  .sort((a, b) => a.x + a.y - (b.x + b.y));
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#070a12" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href="https://dxai.dev/" />
+    <link rel="icon" href="/favicon-512.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content="https://dxai.dev/" />
+    <meta property="og:image" content="https://dxai.dev/og.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script is:inline>document.documentElement.classList.add('js');</script>
+  </head>
+  <body>
+    <header class="top wide">
+      <a class="logo" href="/" aria-label="dxai, home"><Image src={logo} alt="" height={34} densities={[1, 2]} />dxai</a>
+      <nav aria-label="Main"><a class="late" href="/start/safety/">Safety</a><a class="late" href="/start/commands/">Commands</a><a href="/start/first-session/">Docs</a><a href={github}>GitHub</a></nav>
+    </header>
+
+    <main>
+      <section class="hero wide">
+        <div class="copy">
+          <h1>Your coding agent, ready in one word</h1>
+          <p class="lead">
+            Type dxai in front of the agent you already use. It starts with skills, plugins and servers from verified
+            publishers, and with safety settings on.
+          </p>
+          <div class="actions"><a class="go" href="/start/install/">Install dxai</a><a class="link" href="/start/first-session/">See a first session</a></div>
+          <div class="keys" role="group" aria-label="Your agent">
+            {agents.map((a, i) => <button type="button" class="key" data-agent={a.cmd} data-layers={a.layers} data-say={a.say} aria-pressed={i === 0}>{a.cmd}</button>)}
+          </div>
+          <p class="note tall" id="stack-say" aria-live="polite">{agents[0].say}</p>
+        </div>
+        <svg class="scene stack" id="stack" viewBox="-420 -680 840 1150" role="img" aria-label="A block for your agent. Servers, skills, plugins and safety settings land on it and make one cube.">
+          <g class="base">
+            <Block at={{ x: 0, y: 0, w: SIDE, d: SIDE, h: BASE }} tone="dark" />
+            <g transform={onLeft(0, SIDE, BASE)}><text x="34" y="92" class="prompt">&gt;_</text><text x="118" y="92" id="stack-name">claude</text></g>
+          </g>
+          {layers.map((l, k) => (
+            <g class="layer" data-layer={l.id} style={`transform:translateY(${-k * (LAYER + 0.05) * 100}px)`}>
+              <Block at={{ x: 0, y: 0, z: BASE + 0.05, w: SIDE, d: SIDE, h: LAYER }} tone={l.tone} />
+              <text class={`on-${l.tone}`} transform={onLeft(0, SIDE, BASE + 0.05 + LAYER)} x="34" y="51">{l.id}</text>
+            </g>
+          ))}
+        </svg>
+      </section>
+
+      <Terminal />
+
+      <section class="pair flip wide" id="publishers">
+        <div class="copy">
+          <h2>Straight from the people who make it</h2>
+          <p class="lead">
+            Every item comes from its publisher’s own repository, and the publisher’s website has to link there. A new version
+            waits seven days before it can get in.
+          </p>
+          <p class="note" aria-live="polite"><b id="city-name">{publishers[first].name}</b> <span id="city-what">{publishers[first].what}</span></p>
+          <ul class="names" aria-label="Publishers">
+            {publishers.map((p, i) => <li><button type="button" data-tower={i} data-what={p.what} aria-pressed={i === first}>{p.name}</button></li>)}
+          </ul>
+        </div>
+        <div class="view">
+          <svg class="scene city" id="city" viewBox="-590 -490 1180 1080" role="img" aria-label={`${publishers.length} towers, one for each publisher. The more items in the catalogue, the taller the tower.`}>
+            {towers.map((t) => <g class="tower" data-n={t.i} data-lit={t.i === first ? '' : undefined} style={`--i:${t.i}`}><Block at={{ x: t.x, y: t.y, h: t.h }} /></g>)}
+          </svg>
+          <p class="caption">{catalog.skills.length} skills, {catalog.plugins.length} plugins and {catalog.servers.length} servers from {publishers.length} publishers</p>
+        </div>
+      </section>
+
+      <section class="pair wide" id="session">
+        <div class="copy">
+          <h2>Quit, and the setup is gone</h2>
+          <p class="lead">
+            dxai hands your setup to one session. Your agent’s own settings are the floor it stands on, and dxai does not change
+            them.
+          </p>
+          <div class="keys">
+            <button type="button" class="key" id="run" aria-pressed="true"><span>Quit the session</span><span>Start it again</span></button>
+          </div>
+          <div class="notes" aria-live="polite">
+            <p class="note">The session is running, with three servers and a skill from dxai.</p>
+            <p class="note">The session is over. Plain claude starts the way it always did.</p>
+          </div>
+        </div>
+        <svg class="scene floor" id="floor" viewBox="-480 -190 960 810" role="img" aria-label="Four blocks stand on a floor marked settings.json while a session runs. When it ends they lift off, and the floor is as it was.">
+          <Block at={{ x: 0, y: 0, z: -0.6, w: 5.4, d: 5.4, h: 0.6 }} tone="dark" />
+          <text class="floor-name" transform={onLeft(0, 5.4, 0)} x="30" y="42">~/.claude/settings.json</text>
+          <text class="floor-state" transform={onRight(5.4, 5.4, 0)} x="30" y="42">not changed</text>
+          {kit.map((k, i) => (
+            <g class="kit" style={`--i:${i}`}>
+              <Block at={{ x: k.x, y: k.y, w: 2.1, d: 2.1, h: 0.95 }} tone={k.tone} />
+              <text class={`top-${k.tone}`} transform={onTop(k.x, k.y, 0.95)} x="105" y="118" text-anchor="middle">{k.name}</text>
+            </g>
+          ))}
+        </svg>
+      </section>
+
+      <section class="pair flip gatepair wide" id="projects">
+        <div class="copy">
+          <h2>A cloned project waits for your yes</h2>
+          <p class="lead">
+            A repository can carry commands that run as soon as an agent starts. dxai finds them first and shows you what they
+            do.
+          </p>
+          <p class="ask" id="ask">Trust these and use them?</p>
+          <div class="keys" role="group" aria-labelledby="ask">
+            <button type="button" class="key letter" data-gate="0" aria-pressed="true" aria-label="No">N</button>
+            <button type="button" class="key letter" data-gate="1" aria-pressed="false" aria-label="Yes">Y</button>
+            <button type="button" class="key" data-gate="2" aria-pressed="false">Yes, then start.sh changes</button>
+          </div>
+          <div class="notes" id="gate-notes" aria-live="polite">
+            <p class="note">The agent starts without them. Nothing from the project has run.</p>
+            <p class="note">All three join the session, in exactly the versions you saw.</p>
+            <p class="note">start.sh is not what you approved. <em>All three go back, and dxai asks again.</em></p>
+          </div>
+        </div>
+        <div>
+          <svg class="scene gate" id="gate" data-state="0" viewBox="-1080 -400 1330 1100" role="img" aria-label="Three blocks from a project queue behind a barrier in front of the agent. They pass after a yes, and go back when one of them changes.">
+            <Block at={{ x: -0.25, y: 3.4, z: -0.12, w: 2.4, d: 9.2, h: 0.12 }} tone="path" />
+            <Block at={{ x: -0.75, y: 0, w: 3.4, d: 3.4, h: 3.2 }} tone="dark" />
+            <text class="agent-name" transform={onRight(2.65, 3.4, 3.2)} x="40" y="185">claude</text>
+            <g class="bar"><Block at={{ x: -0.7, y: 4.75, w: 3.3, d: 0.28, h: 1.5 }} tone="glass" /></g>
+            {carried.map((c, i) => (
+              <g class="thing" style={`--i:${i}`}>
+                <Block at={{ x: 0, y: c.y, w: 1.9, d: 1.9, h: 1.5 }} tone={c.tone} />
+                <text class={`right-${c.tone}`} transform={onRight(1.9, c.y + 1.9, 1.5)} x="95" y="88" text-anchor="middle">{c.name}</text>
+              </g>
+            ))}
+          </svg>
+          <ul class="things">{carried.map((c) => <li><b>{c.name}</b> {c.what}</li>)}</ul>
+        </div>
+      </section>
+
+      <section class="pair wide" id="audit">
+        <div class="copy">
+          <h2>Find out what is in there already</h2>
+          <p class="lead">
+            dxai audit lists what Claude Code and Codex can load today, whoever put it there, and what to fix first. It only
+            reads, and nothing leaves your computer.
+          </p>
+          <div class="keys"><button type="button" class="key" id="scan">Run dxai audit</button></div>
+          <p class="note tall">Three servers to fix. <em>Two have no fixed version, and one has a key saved as plain text.</em></p>
+          <p class="small">An example computer. <a href="/start/safety/#check-your-computer">Check yours</a></p>
+        </div>
+        <svg class="scene pile" id="pile" viewBox="-900 -190 1960 1160" role="img" aria-label="An example computer: 34 skills, 8 servers, 6 plugins and 5 hooks as small blocks. Three servers stand out.">
+          {found.map((g) => {
+            const deep = Math.ceil(g.n / g.per);
+            return <text class="floor-text" transform={onTop(g.x, g.y + deep + 0.22)} x="0" y="62">{g.n} {g.what}</text>;
+          })}
+          {pile.map((b) => <g class:list={['bit', { odd: b.odd }]}><Block at={{ x: b.x, y: b.y, w: 0.84, d: 0.84, h: 0.84 }} tone={b.tone} />{b.odd && <g class="warn"><Block at={{ x: b.x, y: b.y, w: 0.84, d: 0.84, h: 0.84 }} tone="yellow" /></g>}</g>)}
+        </svg>
+      </section>
+
+      <section class="wide rest" id="details">
+        <dl class="facts">
+          <div><dt>Editors too</dt><dd>dxai apply adds your setup to Cursor, VS Code, Antigravity or Devin. dxai undo takes out only what it added.</dd></div>
+          <div><dt>Shared with a project</dt><dd>Commit one file, dxai.toml, and everyone who trusts the project starts with the same tools.</dd></div>
+          <div><dt>Credentials off limits</dt><dd>The agent is told to stay out of places like ~/.ssh. How firmly that holds <a href="/start/safety/#safety-levels">depends on the agent</a>.</dd></div>
+          <div><dt>No account</dt><dd>dxai sends no usage data. It goes online for downloads and updates.</dd></div>
+        </dl>
+        <div class="faq">
+          <h2>Before you try it</h2>
+          <details open><summary>Can I install it today?</summary><p>Not as a download yet, because version 2 has no release. You can <a href="/start/install/#build-from-source">build it from source</a> with Go 1.27 on macOS, Linux or Windows.</p></details>
+          <details><summary>Does “verified publisher” mean safe?</summary><p>No. It tells you who made something, not that it is free of mistakes. dxai checks items for hidden text and risky commands, but no check finds everything.</p></details>
+          <details><summary>What can dxai not protect me from?</summary><p>It cannot see changes inside servers that others host, or protect an agent you start without it. The <a href="/start/safety/#what-it-cannot-do">safety page</a> has the full list.</p></details>
+          <details><summary>What does it cost?</summary><p>Nothing. dxai is open source under the MIT license. You still use your own account with each agent.</p></details>
+          <details><summary>I use the npm version. What now?</summary><p>dxai-cli 1.x is retired. dxai import brings your choices across, and the <a href="/start/from-1x/">guide for 1.x users</a> covers the rest.</p></details>
+        </div>
+      </section>
+
+      <section class="end">
+        <h2>Look before you start</h2>
+        <p class="lead">Add --explain the first time. dxai shows what it would start, and starts nothing.</p>
+        <button type="button" class="command" id="copy" data-copy="dxai claude --explain"><span>dxai claude --explain</span><b aria-live="polite">Copy</b></button>
+        <a class="link" href="/start/install/">Install dxai</a>
+        <svg class="scene cube" viewBox="-420 -480 840 760" aria-hidden="true">
+          <Block at={{ x: 0, y: 0, w: 4.6, d: 4.6, h: 4.6 }} tone="logo" />
+          <g transform={onLeft(0, 4.6, 4.6)}><rect class="screen" x="34" y="34" width="392" height="392" rx="56" /><path class="chevron" d="M112 140 L206 224 L112 308" /><path class="cursor" d="M236 316 H338" /></g>
+        </svg>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <div class="wide">
+        <nav aria-label="Footer">
+          <a href="/start/install/">Install</a><a href="/start/agents/">Supported agents</a><a href="/start/commands/">Commands</a><a href="/start/safety/">Safety</a><a href="/start/troubleshooting/">Troubleshooting</a><a href="/changelog/">Changelog</a><a href={`${github}/blob/main/CONTRIBUTING.md`}>Contributing</a>
+        </nav>
+        <p>Open source under the MIT license. Product names belong to their owners, who have not endorsed dxai.</p>
+      </div>
+    </footer>
+
+    <script>import '../landing/landing.js';</script>
+  </body>
+</html>

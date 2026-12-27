@@ -2,26 +2,11 @@
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
 import starlightLlmsTxt from 'starlight-llms-txt';
-import icon from 'astro-icon';
 
 export default defineConfig({
   site: 'https://dxai.dev',
   trailingSlash: 'ignore',
   integrations: [
-    icon({
-      include: {
-        'simple-icons': [
-          'cursor',
-          'claude',
-          'openai',
-          'googlegemini',
-          'visualstudiocode',
-          'githubcopilot',
-          'google',
-        ],
-        lucide: ['terminal'],
-      },
-    }),
     starlight({
       title: 'dxai',
       description:
@@ -55,10 +40,9 @@ export default defineConfig({
         '@fontsource/ibm-plex-mono/400.css',
         '@fontsource/ibm-plex-mono/500.css',
         '@fontsource/ibm-plex-mono/600.css',
-        './src/styles/landing.css',
+        './src/styles/site.css',
       ],
       components: {
-        Hero: './src/components/Hero.astro',
         Banner: './src/components/Banner.astro',
       },
       social: [

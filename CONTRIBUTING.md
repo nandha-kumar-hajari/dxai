@@ -141,6 +141,8 @@ npm run docs:dev                # http://localhost:4321
 
 Pages for version 2 are in `docs/src/content/docs/start/`. The other folders describe the retired npm version, and many of their files are generated.
 
+The landing page is `docs/src/pages/index.astro`, with its pictures and terminal in `docs/src/landing/`. The terminal shows recorded sessions, so record them again when dxai's own words change.
+
 When you add or rename a command, update `start/commands.md`. A test fails if a command is missing there.
 
 ## The catalogue
