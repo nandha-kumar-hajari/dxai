@@ -10,6 +10,69 @@ Source: git log (generator: scripts/docs/gen-changelog.mjs)
 
 Auto-generated from git history. Conventional-commit prefixes (`feat:`, `fix:`, `chore:`, etc.) are grouped; everything else lands under "Other changes".
 
+## Unreleased
+
+### Documentation
+
+- say that version 2 can be installed ([`7a7fe2e`](https://github.com/nandha-kumar-hajari/dxai/commit/7a7fe2e099c40122567c3abaf73ad7a4516c4fac))
+
+### CI / build
+
+- run the Go tests on every pull request ([`0f8f56b`](https://github.com/nandha-kumar-hajari/dxai/commit/0f8f56b3961530fa6cdf8cb6c7b75da3b098c93a))
+
+### Other changes
+
+- Merge pull request #10 from nandha-kumar-hajari/next ([`c778f1a`](https://github.com/nandha-kumar-hajari/dxai/commit/c778f1a16bf27a4d435dfb54b0331a25c5495fd4))
+- Merge pull request #9 from nandha-kumar-hajari/next ([`324155a`](https://github.com/nandha-kumar-hajari/dxai/commit/324155a2826785816ff17bc567fda06d1fe85c07))
+
+## v2.0.0 — 2026-12-27
+
+### Features
+
+- add a dev mode that leaves real settings alone ([`554bbfb`](https://github.com/nandha-kumar-hajari/dxai/commit/554bbfb44ae8111c2581313c9d4a28e040698952))
+- import choices from dxai 1.x ([`cc5f3cb`](https://github.com/nandha-kumar-hajari/dxai/commit/cc5f3cb6994b4771c876c7b86ce910b1cb099d8c))
+- signed releases, installers and self-update ([`bd4e8eb`](https://github.com/nandha-kumar-hajari/dxai/commit/bd4e8eb3ed47647f9dd38dc86e96f7401fa87a57))
+- keep credential files from local servers on Linux ([`f153b06`](https://github.com/nandha-kumar-hajari/dxai/commit/f153b06fff7d269148f5dcf198f41e3b7a1341b9))
+- apply a Setup to editors, and undo it ([`48c6c9b`](https://github.com/nandha-kumar-hajari/dxai/commit/48c6c9b8e9ddcce4df1e4e658db6635a59006312))
+- add plugins to a Setup, with hooks off until allowed ([`8b8306f`](https://github.com/nandha-kumar-hajari/dxai/commit/8b8306fb9b92421d72d013e4e6ad6d2792dcb06e))
+- grow the catalogue to 18 publishers and add plugins ([`d3ba06d`](https://github.com/nandha-kumar-hajari/dxai/commit/d3ba06dc300adb514b9275392c945ef020eeab9b))
+- start Copilot, Gemini, Grok Build and OpenCode ([`9152a7d`](https://github.com/nandha-kumar-hajari/dxai/commit/9152a7d5f8898c2854bb5598a4edee006fb75a03))
+- add the dxai commands and audit ([`6ae08bc`](https://github.com/nandha-kumar-hajari/dxai/commit/6ae08bcfa2bae0f9a6374b2d372ef5a371287b53))
+- start Claude Code and Codex with a session-only setup ([`79786cb`](https://github.com/nandha-kumar-hajari/dxai/commit/79786cb7d840e419e5c27977e663db3fef096440))
+- add the verified-publisher catalogue and store ([`65f9d26`](https://github.com/nandha-kumar-hajari/dxai/commit/65f9d260c6f4a10b00e30aa7c34bbfed4e85c19d))
+- read dxai.toml layers and check skill files ([`921c381`](https://github.com/nandha-kumar-hajari/dxai/commit/921c381685127d1281f1f8f7b8b7dd59fc8c9e19))
+
+### Bug fixes
+
+- explain a Setup whose plugin is not downloaded yet ([`54a4b28`](https://github.com/nandha-kumar-hajari/dxai/commit/54a4b288cce3ccf6f5c7cf87f8e50db9f5bb8b76))
+- close the gaps found in review ([`db834be`](https://github.com/nandha-kumar-hajari/dxai/commit/db834be60342f922ba65d0767ee113c0a31a10bb))
+- remove find-skills from the catalogue ([`4a495da`](https://github.com/nandha-kumar-hajari/dxai/commit/4a495da2a385d764e34fba5cbc200f5b0cf6e147))
+
+### Documentation
+
+- give the site a landing page of its own ([`bcb2b15`](https://github.com/nandha-kumar-hajari/dxai/commit/bcb2b15fee35dd503df45752f342e499ed375af6))
+- build from main, and test every push to it ([`35a650a`](https://github.com/nandha-kumar-hajari/dxai/commit/35a650aed427db32d255a984f0f4cd3dbcb6869e))
+- replace the site's guide with one for the new dxai ([`0eab5a2`](https://github.com/nandha-kumar-hajari/dxai/commit/0eab5a2b255ec2a18f0bd9ef7122ba4aa0d9ac59))
+- describe the new dxai ([`eb820e8`](https://github.com/nandha-kumar-hajari/dxai/commit/eb820e80b57897061071cce563e4fbaf0576d99b))
+- regenerate changelog for v1.1.0 ([`7b667f9`](https://github.com/nandha-kumar-hajari/dxai/commit/7b667f97e902acc10247d3075e98a1a574fbed29))
+
+### CI / build
+
+- do not fail a release rehearsal on its own cleanup ([`429343e`](https://github.com/nandha-kumar-hajari/dxai/commit/429343ee53eeb8bb6485401735d6370a32fe269e))
+- stop runs that a newer push replaced ([`32cea68`](https://github.com/nandha-kumar-hajari/dxai/commit/32cea68b456d97fabd97eda62d0bbcad8fa15e05))
+- retry dropped connections when building the catalogue ([`181db4e`](https://github.com/nandha-kumar-hajari/dxai/commit/181db4eb1bda5999da5ee5a96d47c634cf050df7))
+- rehearse releases next to the tests ([`c2b9f6d`](https://github.com/nandha-kumar-hajari/dxai/commit/c2b9f6d4005acfa04249a959cc7c8fd3098edb44))
+- propose a catalogue update every week ([`8d6cb06`](https://github.com/nandha-kumar-hajari/dxai/commit/8d6cb0687fa0f5ebb767c17afff4fb142a255540))
+
+### Chores
+
+- add the key that signs releases ([`ad95dbf`](https://github.com/nandha-kumar-hajari/dxai/commit/ad95dbfb97f8fd35400579fc2ce2eb445f37ad49))
+
+### Other changes
+
+- Merge pull request #8 from nandha-kumar-hajari/next ([`3e852c1`](https://github.com/nandha-kumar-hajari/dxai/commit/3e852c1e8130dd7388064dcc90026b26208ec8d2))
+- Merge pull request #7 from nandha-kumar-hajari/next ([`adb5816`](https://github.com/nandha-kumar-hajari/dxai/commit/adb581696d3a2d7249b2267968547d0c7dce03d8))
+
 ## v1.1.0 — 2026-12-27
 
 ### Features

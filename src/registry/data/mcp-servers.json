@@ -51,8 +51,8 @@
       "registry": {
         "name": "io.github.upstash/context7",
         "resolved": {
-          "version": "4.0.5",
-          "at": "2026-09-05T13:19:09.627Z",
+          "version": "4.9.21",
+          "at": "2026-12-29T17:08:11.827Z",
           "fields": [
             "transport",
             "requiresEnv",
@@ -95,8 +95,8 @@
           "transport": "remote"
         },
         "resolved": {
-          "version": "1.12.0",
-          "at": "2026-09-05T13:19:09.627Z",
+          "version": "2.4.2",
+          "at": "2026-12-29T17:08:11.827Z",
           "fields": [
             "transport",
             "requiresEnv",
@@ -188,8 +188,8 @@
       "registry": {
         "name": "com.notion/mcp",
         "resolved": {
-          "version": "1.0.1",
-          "at": "2026-09-05T13:19:09.627Z",
+          "version": "1.2.0",
+          "at": "2026-12-29T17:08:11.827Z",
           "fields": [
             "transport",
             "requiresEnv",
@@ -233,8 +233,8 @@
       "registry": {
         "name": "app.linear/linear",
         "resolved": {
-          "version": "1.0.1",
-          "at": "2026-09-05T13:19:09.627Z",
+          "version": "1.0.2",
+          "at": "2026-12-29T17:08:11.827Z",
           "fields": [
             "transport",
             "requiresEnv",
@@ -258,8 +258,8 @@
       "registry": {
         "name": "com.supabase/mcp",
         "resolved": {
-          "version": "0.12.0",
-          "at": "2026-09-05T13:19:09.627Z",
+          "version": "0.23.0",
+          "at": "2026-12-29T17:08:11.827Z",
           "fields": [
             "transport",
             "requiresEnv",
@@ -283,8 +283,8 @@
       "registry": {
         "name": "com.neon/mcp",
         "resolved": {
-          "version": "1.0.0",
-          "at": "2026-09-26T15:45:38.256Z",
+          "version": "2.0.0",
+          "at": "2026-12-29T17:08:11.827Z",
           "fields": [
             "transport",
             "requiresEnv",
@@ -309,8 +309,8 @@
       "registry": {
         "name": "io.github.microsoft/playwright-mcp",
         "resolved": {
-          "version": "0.0.79",
-          "at": "2026-09-05T13:19:09.627Z",
+          "version": "0.0.86",
+          "at": "2026-12-29T17:08:11.827Z",
           "fields": [
             "transport",
             "requiresEnv",
